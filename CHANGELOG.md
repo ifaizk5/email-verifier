@@ -8,7 +8,7 @@ version may change behaviour.
 ### Added
 
 - Redesigned desktop app with Dashboard, Email Checker, History, Settings and About pages
-- Light and dark themes that follow Windows, or stay on the one you choose
+- Light and dark themes that follow Windows, or stay on the one you choose. The title bar matches
 - Results table with search, sorting, status and provider filters, and row selection
 - Recheck for addresses that came back `unknown`
 - History of finished and stopped checks, stored only on your computer
