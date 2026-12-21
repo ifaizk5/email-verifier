@@ -1,0 +1,215 @@
+import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import {
+  backend, messageOf, onEvent,
+  type Entries, type Info, type Network, type Progress, type Result, type Session, type Settings, type Summary,
+} from "./backend";
+import { addresses } from "./format";
+
+export type Page = "dashboard" | "checker" | "history" | "settings" | "about";
+export type Run = { sessionId: string; done: number; expected: number; latest: string };
+
+const NO_ENTRIES: Entries = { addresses: [], duplicates: 0, unreadable: [] };
+const INSPECT_DELAY_MS = 200;
+
+type Store = {
+  info: Info;
+  settings: Settings;
+  network: Network | null;
+  summaries: Summary[];
+  page: Page;
+  draft: string;
+  entries: Entries;
+  isEditing: boolean;
+  isStarting: boolean;
+  live: Session | null;
+  opened: Session | null;
+  run: Run | null;
+  goTo(page: Page): void;
+  setDraft(text: string): void;
+  setEditing(isEditing: boolean): void;
+  startNewList(): void;
+  check(): Promise<void>;
+  recheck(sessionId: string, emails: string[]): Promise<void>;
+  open(id: string): Promise<void>;
+  close(): void;
+  remove(id: string): Promise<void>;
+  saveSettings(changes: Partial<Settings>): Promise<boolean>;
+  retryNetwork(): Promise<void>;
+};
+
+const StoreContext = createContext<Store | null>(null);
+
+export function useStore() {
+  const store = use(StoreContext);
+  if (!store) throw new Error("useStore needs a StoreProvider");
+  return store;
+}
+
+/** Replaces results for known addresses and adds the rest. */
+function merge(session: Session | null, { sessionId, results }: Progress): Session | null {
+  if (session?.summary.id !== sessionId) return session;
+  const fresh = new Map(results.map((result) => [result.email, result]));
+  const kept = session.results.map((result) => {
+    const newer = fresh.get(result.email);
+    fresh.delete(result.email);
+    return newer ?? result;
+  });
+  return { ...session, results: fresh.size > 0 ? [...kept, ...fresh.values()] : kept };
+}
+
+const withSummary = (session: Session | null, summary: Summary) =>
+  session?.summary.id === summary.id ? { ...session, summary } : session;
+
+function announce(summary: Summary, checked: number, expected: number) {
+  if (checked < expected) {
+    toast.info(`Stopped after ${addresses(checked)}`, { description: "The results so far are kept." });
+    return;
+  }
+  toast.success("Check finished", { description: `${addresses(checked)} checked, ${summary.counts.valid ?? 0} valid in this list.` });
+}
+
+export function StoreProvider({ info, initialSettings, children }: { info: Info; initialSettings: Settings; children: ReactNode }) {
+  const [settings, setSettings] = useState(initialSettings);
+  const [network, setNetwork] = useState<Network | null>(null);
+  const [summaries, setSummaries] = useState<Summary[]>([]);
+  const [page, goTo] = useState<Page>("dashboard");
+  const [draft, setDraft] = useState("");
+  const [entries, setEntries] = useState(NO_ENTRIES);
+  const [isEditing, setEditing] = useState(true);
+  const [isStarting, setStarting] = useState(false);
+  const [live, setLive] = useState<Session | null>(null);
+  const [opened, setOpened] = useState<Session | null>(null);
+  const [run, setRun] = useState<Run | null>(null);
+
+  const refreshSummaries = useCallback(async () => setSummaries(await backend.Sessions()), []);
+
+  useEffect(() => {
+    backend.Network().then((found) => {
+      setNetwork(found);
+      if (!found.canReachMailServers) toast.warning("Mail servers cannot be reached", { description: "Switched to quick check." });
+    });
+    refreshSummaries();
+  }, [refreshSummaries]);
+
+  useEffect(() => {
+    const stopStarted = onEvent<Summary>("started", (summary) => {
+      setLive({ summary, results: [] });
+      setRun({ sessionId: summary.id, done: 0, expected: summary.expected, latest: "" });
+      setEditing(false);
+    });
+    const stopResults = onEvent<Progress>("results", (progress) => {
+      setLive((session) => merge(session, progress));
+      setOpened((session) => merge(session, progress));
+      setRun((current) => current && {
+        ...current,
+        done: current.done + progress.results.length,
+        latest: (progress.results.at(-1) as Result).email,
+      });
+    });
+    return () => {
+      stopStarted();
+      stopResults();
+    };
+  }, []);
+
+  useEffect(() => {
+    let isCurrent = true;
+    const timer = setTimeout(async () => {
+      try {
+        const found = await backend.Inspect(draft);
+        if (isCurrent) setEntries(found);
+      } catch (error) {
+        toast.error("This list could not be read", { description: messageOf(error) });
+      }
+    }, INSPECT_DELAY_MS);
+    return () => {
+      isCurrent = false;
+      clearTimeout(timer);
+    };
+  }, [draft]);
+
+  const finish = useCallback(async (summary: Summary) => {
+    setLive((session) => withSummary(session, summary));
+    setOpened((session) => withSummary(session, summary));
+    await refreshSummaries();
+  }, [refreshSummaries]);
+
+  const check = useCallback(async () => {
+    setStarting(true);
+    try {
+      const summary = await backend.Check(draft);
+      await finish(summary);
+      announce(summary, summary.total, summary.expected);
+    } catch (error) {
+      toast.error("The check could not be completed", { description: messageOf(error) });
+    } finally {
+      setStarting(false);
+      setRun(null);
+    }
+  }, [draft, finish]);
+
+  const recheck = useCallback(async (sessionId: string, emails: string[]) => {
+    setRun({ sessionId, done: 0, expected: emails.length, latest: "" });
+    try {
+      await finish(await backend.Recheck(sessionId, emails));
+      toast.success("Recheck finished");
+    } catch (error) {
+      toast.error("The recheck could not be completed", { description: messageOf(error) });
+    } finally {
+      setRun(null);
+    }
+  }, [finish]);
+
+  const open = useCallback(async (id: string) => {
+    try {
+      setOpened(await backend.OpenSession(id));
+      goTo("history");
+    } catch (error) {
+      toast.error("This check could not be opened", { description: messageOf(error) });
+    }
+  }, []);
+
+  const remove = useCallback(async (id: string) => {
+    try {
+      await backend.DeleteSession(id);
+      setOpened((session) => (session?.summary.id === id ? null : session));
+      await refreshSummaries();
+      toast.success("Check deleted");
+    } catch (error) {
+      toast.error("Nothing was deleted", { description: messageOf(error) });
+    }
+  }, [refreshSummaries]);
+
+  const saveSettings = useCallback(async (changes: Partial<Settings>) => {
+    try {
+      setSettings(await backend.SaveSettings({ ...settings, ...changes }));
+      return true;
+    } catch (error) {
+      toast.error("Settings were not saved", { description: messageOf(error) });
+      return false;
+    }
+  }, [settings]);
+
+  const retryNetwork = useCallback(async () => {
+    setNetwork(null);
+    const found = await backend.RetryNetwork();
+    setNetwork(found);
+    if (found.canReachMailServers) toast.success("Full check is available");
+    else toast.warning("Mail servers still cannot be reached", { description: "Quick check will be used." });
+  }, []);
+
+  const store = useMemo<Store>(() => ({
+    info, settings, network, summaries, page, draft, entries, isEditing, isStarting, live, opened, run,
+    goTo, setDraft, setEditing, check, recheck, open, remove, saveSettings, retryNetwork,
+    startNewList: () => {
+      setDraft("");
+      setEditing(true);
+      goTo("checker");
+    },
+    close: () => setOpened(null),
+  }), [info, settings, network, summaries, page, draft, entries, isEditing, isStarting, live, opened, run,
+    check, recheck, open, remove, saveSettings, retryNetwork]);
+
+  return <StoreContext value={store}>{children}</StoreContext>;
+}

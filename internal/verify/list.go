@@ -5,15 +5,49 @@ import "context"
 // DefaultWorkers is how many addresses are checked at the same time.
 const DefaultWorkers = 20
 
+type indexedResult struct {
+	index  int
+	result Result
+}
+
 // CheckAll checks addresses in parallel and calls emit with each result in input order.
 // It stops at the first emit error, or when ctx is cancelled.
 func (v *Verifier) CheckAll(ctx context.Context, addresses []string, workers int, emit func(Result) error) error {
+	waiting := map[int]Result{}
+	next := 0
+	return v.checkEach(ctx, addresses, workers, func(found indexedResult) error {
+		waiting[found.index] = found.result
+		for {
+			result, isReady := waiting[next]
+			if !isReady {
+				return nil
+			}
+			delete(waiting, next)
+			next++
+			if err := emit(result); err != nil {
+				return err
+			}
+		}
+	})
+}
+
+// CheckAsReady is CheckAll without the ordering: a slow address never holds back the others.
+func (v *Verifier) CheckAsReady(ctx context.Context, addresses []string, workers int, emit func(Result) error) error {
+	return v.checkEach(ctx, addresses, workers, func(found indexedResult) error { return emit(found.result) })
+}
+
+func (v *Verifier) checkEach(ctx context.Context, addresses []string, workers int, emit func(indexedResult) error) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	for _, pending := range v.startChecks(ctx, addresses, workers) {
+	ready := v.startWorkers(ctx, addresses, workers)
+	for range addresses {
 		select {
-		case result := <-pending:
-			if err := emit(result); err != nil {
+		case found := <-ready:
+			// A check cut short by cancellation says nothing about its address.
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			if err := emit(found); err != nil {
 				return err
 			}
 		case <-ctx.Done():
@@ -23,17 +57,17 @@ func (v *Verifier) CheckAll(ctx context.Context, addresses []string, workers int
 	return nil
 }
 
-// startChecks returns one channel per address, so results can be read in input order.
-func (v *Verifier) startChecks(ctx context.Context, addresses []string, workers int) []chan Result {
-	pending := make([]chan Result, len(addresses))
-	for i := range pending {
-		pending[i] = make(chan Result, 1)
-	}
+func (v *Verifier) startWorkers(ctx context.Context, addresses []string, workers int) <-chan indexedResult {
 	next := make(chan int)
+	ready := make(chan indexedResult)
 	for range workers {
 		go func() {
 			for i := range next {
-				pending[i] <- v.Check(ctx, addresses[i])
+				select {
+				case ready <- indexedResult{i, v.Check(ctx, addresses[i])}:
+				case <-ctx.Done():
+					return
+				}
 			}
 		}()
 	}
@@ -47,5 +81,5 @@ func (v *Verifier) startChecks(ctx context.Context, addresses []string, workers 
 			}
 		}
 	}()
-	return pending
+	return ready
 }

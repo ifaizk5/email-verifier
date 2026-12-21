@@ -288,3 +288,52 @@ func TestPipelinedReplies(t *testing.T) {
 		})
 	}
 }
+
+func TestReadUnique(t *testing.T) {
+	input := "Ann Doe ann@example.com\nANN@example.com; Bob <bob@Example.com>\nx@a.com y@b.com\nmistyped.example.com\nbad..dots@example.com"
+	got, err := ReadUnique(strings.NewReader(input))
+	want := "ann@example.com|bob@example.com|x@a.com|y@b.com|mistyped.example.com|bad..dots@example.com"
+	if err != nil || strings.Join(got.Addresses, "|") != want || got.Duplicates != 1 || len(got.Unreadable) != 2 {
+		t.Errorf("got %+v, %v", got, err)
+	}
+}
+
+func TestLongLineIsRead(t *testing.T) {
+	got, err := ReadAddresses(strings.NewReader(strings.Repeat("someone@example.com,", 20000)))
+	if err != nil || len(got) != 20000 {
+		t.Errorf("got %d addresses, %v", len(got), err)
+	}
+}
+
+func TestCheckAsReadyDoesNotWaitForSlowAddress(t *testing.T) {
+	quick := &fakeServer{}
+	release := make(chan struct{})
+	dial := func(ctx context.Context, host string) (net.Conn, error) {
+		if host == "slow.com" {
+			<-release
+		}
+		return quick.dial(ctx, host)
+	}
+	resolver := &fakeResolver{mxErr: &net.DNSError{IsNotFound: true}, ips: []netip.Addr{netip.MustParseAddr("8.8.8.8")}}
+	verifier := newTestVerifier(t, resolver, dial)
+	var got []string
+	err := verifier.CheckAsReady(context.Background(), []string{"a@slow.com", "b@quick.com"}, 2, func(result Result) error {
+		if len(got) == 0 {
+			close(release)
+		}
+		got = append(got, result.Email)
+		return nil
+	})
+	if err != nil || strings.Join(got, "|") != "b@quick.com|a@slow.com" {
+		t.Errorf("got %q, %v", got, err)
+	}
+}
+
+func TestProviderIsNamed(t *testing.T) {
+	for host, want := range map[string]string{"alt1.gmail-smtp-in.l.google.com.": "Google", "mx.mail.example.org.": "example.org"} {
+		verifier := newTestVerifier(t, resolverFor(host), (&fakeServer{}).dial)
+		if got := verifier.Check(context.Background(), testAddress).Provider; got != want {
+			t.Errorf("%s: got %q, want %q", host, got, want)
+		}
+	}
+}

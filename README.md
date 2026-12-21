@@ -13,8 +13,10 @@ code-signed, so Windows or macOS may show a warning the first time you open them
 
 ## Use it
 
-**Desktop app:** paste addresses or drop in a file, then click **Check**. Point at any result or
-`?` to see what it means.
+**Desktop app:** paste addresses or drop in a CSV or TXT file, then click **Check Emails**. Filter,
+copy or export the results, or recheck the unknown ones. Point at any result or `?` to see what it
+means. Finished checks are saved in History on your computer. You can delete them, or turn this off
+in Settings. Its files are in `%AppData%\EmailVerifier`.
 
 **Command line:**
 
@@ -60,15 +62,19 @@ address blocked.
 
 ## Build
 
-Requires Go 1.27.5 or later. The script needs Bash; on Windows, use Git Bash.
+Requires Go 1.27.5 or later, and Node.js 22 or later for the desktop app. The script needs Bash; on
+Windows, use Git Bash and a folder with a short path, because npm creates long file names.
 
 ```sh
 go test ./...
-./build.sh v0.2.0
+./build.sh v0.3.0
 ```
 
-The code is in three parts: `internal/verify` is the engine, `internal/report` writes
-results, and `cmd/` holds the two programs.
+- `internal/verify`: the engine both programs use, with the shared explanations
+- `internal/report`: CSV, TXT and JSON output
+- `internal/history`: saved checks
+- `cmd/email-verifier`: the command-line tool
+- `cmd/email-verifier-gui`: the desktop app, built with Wails, React and TypeScript
 
 ## License
 

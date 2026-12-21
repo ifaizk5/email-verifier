@@ -8,10 +8,10 @@ type Explanation struct {
 
 // Statuses explains each status.
 var Statuses = map[Status]string{
-	Valid:   "The mail server accepts this address. It should be safe to use.",
-	Invalid: "This address cannot receive mail. Remove it from your list.",
-	Risky:   "Mail may arrive, but the mailbox cannot be confirmed or has a problem. Use it with care.",
-	Unknown: "There was no reliable answer. This does not mean the address is bad.",
+	Valid:   "The mail server gave good evidence that this address exists. It should be safe to use.",
+	Invalid: "There is clear evidence that this address cannot receive mail. Remove it from your list.",
+	Risky:   "The mailbox cannot be confirmed, or it has a problem. Mail may still arrive, so use it with care.",
+	Unknown: "There was not enough information to decide. This does not mean the address is bad.",
 }
 
 // Reasons explains each reason code.
@@ -66,11 +66,11 @@ var Reasons = map[string]Explanation{
 	},
 	"timeout": {
 		"No answer in time",
-		"The mail server was too slow or closed the connection. Try again later.",
+		"The mail server did not respond in time. You can check this address again later.",
 	},
 	ReasonConnectionFailed: {
 		"Could not connect",
-		"The mail server could not be reached. It may be down, or this network may block port 25.",
+		"The mail server could not be reached. A network restriction or the provider's security policy may be the cause.",
 	},
 	"unsafe_mail_server": {
 		"No public mail server",
@@ -92,4 +92,20 @@ var Reasons = map[string]Explanation{
 		"Unclear answer",
 		"The mail server refused the address without a clear reason, so it is not marked invalid.",
 	},
+}
+
+// Terms explains technical words in one or two short sentences.
+var Terms = map[string]string{
+	"smtp":        "Simple Mail Transfer Protocol. Mail servers use it to talk to each other, and it can show whether an address would be accepted.",
+	"dns":         "Domain Name System. It helps find the mail servers that receive email for a domain.",
+	"mx":          "Mail Exchange record. It names the mail server that receives email for a domain.",
+	"tls":         "Encryption that protects the connection between mail servers.",
+	"port25":      "The network port mail servers use to talk to each other. Many home and office networks block it.",
+	"fullCheck":   "Asks the mail server whether the mailbox exists. No email is sent.",
+	"quickCheck":  "Checks the spelling and the domain only. It works on any network, but cannot confirm a mailbox.",
+	"hostname":    "The name this computer gives to mail servers. It is detected for you. Change it only if you run a server with its own domain.",
+	"sender":      "An address you own, shown to mail servers during a check. Leave it empty unless many servers refuse to answer.",
+	"perProvider": "How many connections to one mail provider may be open at once. Higher is faster, but providers may block you. Keep it at 1 on a home connection.",
+	"workers":     "How many addresses are checked at the same time across all providers.",
+	"provider":    "The company that runs the mail server for this address.",
 }

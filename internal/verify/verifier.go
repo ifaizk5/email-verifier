@@ -16,6 +16,12 @@ const (
 	maxHostsTried    = 3
 )
 
+var (
+	errHelo        = errors.New("server hostname must be a full name, such as verify.example.com")
+	errSender      = errors.New("sender mailbox must be a valid email address")
+	errPerProvider = errors.New("connections per provider must be at least 1")
+)
+
 // Config holds the settings for a Verifier. Helo is required unless Fast is set;
 // Network.Complete can fill it in. An empty Sender uses the null sender, "<>", which
 // is how mail servers send notices that nobody should reply to.
@@ -38,6 +44,7 @@ type Result struct {
 	Status       Status    `json:"status"`
 	Reason       string    `json:"reason"`
 	Flags        Flags     `json:"flags"`
+	Provider     string    `json:"provider,omitempty"`
 	Suggestion   string    `json:"suggestion,omitempty"`
 	Mode         string    `json:"mode"`
 	Retryable    bool      `json:"retryable"`
@@ -73,18 +80,34 @@ func newVerifier(config Config, resolver Resolver) (*Verifier, error) {
 	}
 	helo, err := normalizeHelo(config.Helo)
 	if err != nil {
-		return nil, errors.New("server hostname must be a full name, such as verify.example.com")
+		return nil, errHelo
 	}
 	sender, err := normalizeSender(config.Sender)
 	if err != nil {
-		return nil, errors.New("sender mailbox must be a valid email address")
+		return nil, errSender
 	}
 	if config.PerProvider < 1 {
-		return nil, errors.New("connections per provider must be at least 1")
+		return nil, errPerProvider
 	}
 	v.lanes = newLanes(config.PerProvider)
 	v.prober = &prober{dial: dialPublic(resolver), helo: helo, sender: sender}
 	return v, nil
+}
+
+// Validate checks the settings a user typed. An empty Helo is fine: it is detected later.
+func (c Config) Validate() error {
+	if c.Helo != "" {
+		if _, err := normalizeHelo(c.Helo); err != nil {
+			return errHelo
+		}
+	}
+	if _, err := normalizeSender(c.Sender); err != nil {
+		return errSender
+	}
+	if c.PerProvider < 1 {
+		return errPerProvider
+	}
+	return nil
 }
 
 func normalizeSender(input string) (string, error) {
@@ -133,6 +156,7 @@ func (v *Verifier) check(ctx context.Context, result *Result) verdict {
 	if err != nil {
 		return verdictDNSFailure
 	}
+	result.Provider = providerName(hosts[0])
 	if v.isFast {
 		return verdictNotChecked
 	}

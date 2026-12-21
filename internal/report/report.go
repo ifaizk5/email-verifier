@@ -65,10 +65,10 @@ func NewCSV(output io.Writer) (Writer, error) {
 		return writeRow(r.Email, string(r.Status), r.Reason,
 			strconv.FormatBool(r.Flags.Role), strconv.FormatBool(r.Flags.Disposable),
 			r.Suggestion, strconv.FormatBool(r.Retryable), r.Reply, r.CheckedAt.Format(time.RFC3339),
-			verify.Reasons[r.Reason].Detail)
+			verify.Reasons[r.Reason].Detail, r.Provider)
 	}
 	return write, writeRow("email", "status", "reason", "role", "disposable",
-		"suggestion", "retryable", "smtp_reply", "checked_at", "explanation")
+		"suggestion", "retryable", "smtp_reply", "checked_at", "explanation", "provider")
 }
 
 // escapeFormula stops a spreadsheet from running a cell such as "=cmd()" as a formula.

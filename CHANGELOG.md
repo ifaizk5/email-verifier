@@ -3,6 +3,34 @@
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor
 version may change behaviour.
 
+## [0.3.0] - 2026-12-21
+
+### Added
+
+- Redesigned desktop app with Dashboard, Email Checker, History, Settings and About pages
+- Light and dark themes that follow Windows, or stay on the one you choose
+- Results table with search, sorting, status and provider filters, and row selection
+- Recheck for addresses that came back `unknown`
+- History of finished and stopped checks, stored only on your computer
+- Export to CSV, TXT or JSON, using the current filters and order
+- Duplicates and unreadable entries are shown before a check starts
+- A `provider` field in JSON and CSV output, for example Google or Microsoft
+- Settings for hostname, sender address and connection limits in the desktop app
+
+### Changed
+
+- The desktop app checks each address once. The command-line tool still returns every row
+- Results appear in the desktop app as soon as they are ready
+
+### Fixed
+
+- Lists with very long lines can be read
+- A name in front of an address, such as `Ann Doe ann@example.com`, no longer makes the entry invalid
+
+### Known limits
+
+- Addresses at one provider are checked one after another, so a long list of Gmail addresses is slow
+
 ## [0.2.0] - 2026-12-21
 
 ### Added

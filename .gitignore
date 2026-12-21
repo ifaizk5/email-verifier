@@ -1,1 +1,4 @@
-dist/
+/dist/
+node_modules/
+/cmd/email-verifier-gui/frontend/dist/*
+!/cmd/email-verifier-gui/frontend/dist/.gitkeep

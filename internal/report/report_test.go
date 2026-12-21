@@ -1,6 +1,8 @@
 package report
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -43,5 +45,27 @@ func TestJSONIsOneLine(t *testing.T) {
 func TestUnknownFormat(t *testing.T) {
 	if _, err := New("xml", &strings.Builder{}); err == nil {
 		t.Error("expected an error")
+	}
+}
+
+func TestSave(t *testing.T) {
+	results := []verify.Result{{Email: "a@example.com", Status: verify.Valid}, {Email: "b@example.com", Status: verify.Risky}}
+	want := map[string]string{
+		"txt":  "a@example.com\nb@example.com\n",
+		"csv":  "\nb@example.com,risky,",
+		"json": `"email": "b@example.com"`,
+	}
+	for format, part := range want {
+		path := filepath.Join(t.TempDir(), "out."+format)
+		if err := Save(path, format, results); err != nil {
+			t.Fatal(err)
+		}
+		content, err := os.ReadFile(path)
+		if err != nil || !strings.Contains(string(content), part) {
+			t.Errorf("%s: got %q, %v", format, content, err)
+		}
+	}
+	if err := Save(filepath.Join(t.TempDir(), "out"), "exe", results); err == nil {
+		t.Error("expected an error for an unknown format")
 	}
 }
