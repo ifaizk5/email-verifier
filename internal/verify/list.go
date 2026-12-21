@@ -1,29 +1,9 @@
 package verify
 
-import (
-	"bufio"
-	"context"
-	"io"
-	"strings"
-)
+import "context"
 
 // DefaultWorkers is how many addresses are checked at the same time.
 const DefaultWorkers = 20
-
-const byteOrderMark = string(rune(0xFEFF))
-
-// ReadAddresses returns one address per non-empty line.
-func ReadAddresses(input io.Reader) ([]string, error) {
-	var addresses []string
-	scanner := bufio.NewScanner(input)
-	for scanner.Scan() {
-		// Windows editors may start a file with an invisible byte order mark.
-		if line := strings.TrimSpace(strings.TrimPrefix(scanner.Text(), byteOrderMark)); line != "" {
-			addresses = append(addresses, line)
-		}
-	}
-	return addresses, scanner.Err()
-}
 
 // CheckAll checks addresses in parallel and calls emit with each result in input order.
 // It stops at the first emit error, or when ctx is cancelled.

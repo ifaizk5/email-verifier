@@ -6,7 +6,7 @@ import (
 )
 
 // RulesVersion changes whenever a rule below changes, so results can be compared over time.
-const RulesVersion = "1"
+const RulesVersion = "2"
 
 // Status is the overall answer for an address.
 type Status string
@@ -151,11 +151,20 @@ func classifyProbe(provider string, probe *reply) catchAllState {
 		return catchAllUnknown
 	case probe.isAccepted():
 		return catchAllYes
+	case isRecipientLimit(*probe):
+		return catchAllUnknown
 	case probe.isPermanent() && classifyRefusal(provider, *probe) != verdictBlocked:
 		return catchAllNo
 	default:
 		return catchAllUnknown
 	}
+}
+
+// isRecipientLimit spots servers that allow one recipient per message, which is common
+// for the null sender. Such a refusal says nothing about the address itself.
+func isRecipientLimit(answer reply) bool {
+	text := strings.ToLower(answer.text)
+	return answer.enhanced == "5.5.3" || strings.Contains(text, "recipients") || strings.Contains(text, "one recipient")
 }
 
 func classifyAccepted(state catchAllState, isDisposable bool) verdict {

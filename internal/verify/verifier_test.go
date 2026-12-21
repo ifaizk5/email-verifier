@@ -232,9 +232,17 @@ func TestFlagsAndSuggestion(t *testing.T) {
 }
 
 func TestReadAddresses(t *testing.T) {
-	got, err := ReadAddresses(strings.NewReader(byteOrderMark + "a@example.com\r\n\r\n  b@example.com \n"))
-	if err != nil || strings.Join(got, "|") != "a@example.com|b@example.com" {
-		t.Errorf("got %q, %v", got, err)
+	cases := map[string]string{
+		byteOrderMark + "a@example.com\r\n\r\n  b@example.com \n": "a@example.com|b@example.com",
+		"name,email\nAnn,a@example.com\nBob,\n":                   "a@example.com",
+		"\"Lee, Ann\" <a@example.com>; b@example.com":             "a@example.com|b@example.com",
+		"Email\n\"a@example.com\"\nmistyped.example.com":          "a@example.com|mistyped.example.com",
+	}
+	for input, want := range cases {
+		got, err := ReadAddresses(strings.NewReader(input))
+		if err != nil || strings.Join(got, "|") != want {
+			t.Errorf("%q: got %q, %v", input, got, err)
+		}
 	}
 }
 

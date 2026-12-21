@@ -16,7 +16,9 @@ const (
 	maxHostsTried    = 3
 )
 
-// Config holds the settings for a Verifier. Helo and Sender are required unless Fast is set.
+// Config holds the settings for a Verifier. Helo is required unless Fast is set;
+// Network.Complete can fill it in. An empty Sender uses the null sender, "<>", which
+// is how mail servers send notices that nobody should reply to.
 type Config struct {
 	Helo        string
 	Sender      string
@@ -69,11 +71,11 @@ func newVerifier(config Config, resolver Resolver) (*Verifier, error) {
 	if config.Fast {
 		return v, nil
 	}
-	helo, err := NormalizeDomain(config.Helo)
+	helo, err := normalizeHelo(config.Helo)
 	if err != nil {
 		return nil, errors.New("server hostname must be a full name, such as verify.example.com")
 	}
-	sender, err := ParseAddress(config.Sender)
+	sender, err := normalizeSender(config.Sender)
 	if err != nil {
 		return nil, errors.New("sender mailbox must be a valid email address")
 	}
@@ -81,8 +83,16 @@ func newVerifier(config Config, resolver Resolver) (*Verifier, error) {
 		return nil, errors.New("connections per provider must be at least 1")
 	}
 	v.lanes = newLanes(config.PerProvider)
-	v.prober = &prober{dial: dialPublic(resolver), helo: helo, sender: sender.String()}
+	v.prober = &prober{dial: dialPublic(resolver), helo: helo, sender: sender}
 	return v, nil
+}
+
+func normalizeSender(input string) (string, error) {
+	if input == "" {
+		return "", nil
+	}
+	address, err := ParseAddress(input)
+	return address.String(), err
 }
 
 // Check always returns a result. Problems reaching the mail server appear as Unknown.

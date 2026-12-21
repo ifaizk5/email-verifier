@@ -54,8 +54,8 @@ func main() {
 func parseOptions(args []string) (options, error) {
 	var opts options
 	flags := flag.NewFlagSet("email-verifier", flag.ContinueOnError)
-	flags.StringVar(&opts.config.Helo, "helo", "", "this server's hostname, with matching reverse DNS")
-	flags.StringVar(&opts.config.Sender, "from", "", "a real mailbox to use as the sender")
+	flags.StringVar(&opts.config.Helo, "helo", "", "this computer's hostname (default: detected)")
+	flags.StringVar(&opts.config.Sender, "from", "", "a mailbox to use as the sender (default: none needed)")
 	flags.BoolVar(&opts.config.Fast, "fast", false, "check syntax and DNS only; works without port 25")
 	flags.IntVar(&opts.config.PerProvider, "per-provider", 1, "connections allowed to one mail provider")
 	flags.IntVar(&opts.workers, "workers", verify.DefaultWorkers, "addresses checked at the same time")
@@ -82,9 +82,9 @@ func run(ctx context.Context, opts options, output io.Writer) error {
 	if len(addresses) == 0 {
 		return errors.New("no addresses given; run with -help for usage")
 	}
-	verifier, err := verify.New(opts.config)
+	verifier, err := verify.New(completeConfig(ctx, opts.config))
 	if err != nil {
-		return fmt.Errorf("%w (or use -fast)", err)
+		return err
 	}
 	write, err := report.New(opts.format, output)
 	if err != nil {
@@ -101,6 +101,18 @@ func run(ctx context.Context, opts options, output io.Writer) error {
 		fmt.Fprintln(os.Stderr, "note: no mail server could be reached; this network may block outbound port 25")
 	}
 	return err
+}
+
+// completeConfig detects whatever the user did not set, and says when only quick checks can work.
+func completeConfig(ctx context.Context, config verify.Config) verify.Config {
+	if config.Fast || config.Helo != "" {
+		return config
+	}
+	completed := verify.DetectNetwork(ctx).Complete(config)
+	if completed.Fast {
+		fmt.Fprintln(os.Stderr, "note: this network blocks mail servers (port 25), so mailboxes were not checked")
+	}
+	return completed
 }
 
 func collectAddresses(opts options) ([]string, error) {

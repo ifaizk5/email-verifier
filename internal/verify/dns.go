@@ -24,6 +24,7 @@ var errNoMail = errors.New("domain does not accept mail")
 type Resolver interface {
 	LookupMX(ctx context.Context, name string) ([]*net.MX, error)
 	LookupNetIP(ctx context.Context, network, host string) ([]netip.Addr, error)
+	LookupAddr(ctx context.Context, address string) ([]string, error)
 }
 
 type mailHostFinder struct {

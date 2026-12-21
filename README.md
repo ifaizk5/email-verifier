@@ -11,38 +11,37 @@ Download either one from the Releases page. Neither needs an installer. The file
 code-signed, so Windows or macOS may show a warning the first time you open them.
 `SHA256SUMS` lists the checksum of each file.
 
-## Quick check
+## Use it
 
-This tests the syntax and the domain. It needs no setup.
+**Desktop app:** paste addresses or drop in a file, then click **Check**. Point at any result or
+`?` to see what it means.
+
+**Command line:**
 
 ```sh
-email-verifier -fast person@example.com
+email-verifier person@example.com
+email-verifier -file contacts.csv -format csv > results.csv
 ```
 
-## Full check
+No setup is needed. Lists can be plain text, CSV or names copied from an email program. Formats
+are `text`, `json` and `csv`. Run `email-verifier -help` for every option.
 
-This also asks the domain's mail server whether the mailbox exists.
+## Quick and full checks
+
+- A **full check** asks the domain's mail server whether the mailbox exists. It needs outbound
+  port 25, which many home networks and cloud hosts block.
+- A **quick check** tests only the spelling and the domain. It is used automatically when port 25
+  is blocked, or when you choose it with `-fast`.
+
+To set itself up, the program greets a Google or Microsoft mail server, which reports your public
+IP address back. During a full check, the mail servers you contact can also see that address.
+
+Many mail servers refuse home connections, and those results are `unknown`. For the best results,
+run the program on a server with its own domain and matching reverse DNS, and set a mailbox you own:
 
 ```sh
 email-verifier -helo verify.example.com -from check@example.com person@example.org
 ```
-
-You need:
-
-1. A network that allows outbound port 25. Many home networks and cloud hosts block it.
-2. A hostname you control (`-helo`), with matching reverse DNS.
-3. A real mailbox you control (`-from`), ideally on a separate domain with SPF.
-
-Without matching DNS, many mail servers refuse the check and the result is `unknown`.
-
-## Lists
-
-```sh
-email-verifier -fast -file addresses.txt -format csv > results.csv
-```
-
-The file holds one address per line. Formats are `text`, `json` and `csv`. Run
-`email-verifier -help` for every option.
 
 ## Results
 
@@ -65,7 +64,7 @@ Requires Go 1.27.5 or later. The script needs Bash; on Windows, use Git Bash.
 
 ```sh
 go test ./...
-./build.sh v0.1.0
+./build.sh v0.2.0
 ```
 
 The code is in three parts: `internal/verify` is the engine, `internal/report` writes

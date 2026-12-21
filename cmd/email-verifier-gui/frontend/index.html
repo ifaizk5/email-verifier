@@ -8,35 +8,74 @@
 </head>
 <body>
   <form id="form">
-    <label for="addresses">Addresses, one per line</label>
-    <textarea id="addresses" rows="6" spellcheck="false" placeholder="person@example.com"></textarea>
-
-    <fieldset>
-      <legend>Check type</legend>
-      <label><input type="radio" name="mode" value="fast" checked> Quick: syntax and domain only</label>
-      <label><input type="radio" name="mode" value="full"> Full: also ask the mail server (needs port 25)</label>
-    </fieldset>
-
-    <div id="server" hidden>
-      <label>This server's hostname <input id="helo" placeholder="verify.example.com" spellcheck="false"></label>
-      <label>Sender mailbox <input id="sender" placeholder="check@example.com" spellcheck="false"></label>
+    <div class="row">
+      <label for="addresses">Paste email addresses, or drop a file here</label>
+      <button id="open" type="button" class="link">Open a file</button>
+      <input id="file" type="file" accept=".txt,.csv,.tsv" hidden>
     </div>
+    <textarea id="addresses" rows="5" spellcheck="false" autofocus placeholder="ann@example.com&#10;Bob &lt;bob@example.com&gt;"></textarea>
 
-    <div class="actions">
-      <button id="check" type="submit" class="primary">Check addresses</button>
+    <div class="row">
+      <button id="check" type="submit" class="primary" disabled>Check addresses</button>
       <button id="stop" type="button" hidden>Stop</button>
-      <button id="export" type="button" disabled>Export CSV</button>
       <p id="message" role="status"></p>
+      <p id="network"><span id="network-text">Checking your connection…</span>
+        <button id="network-tip" type="button" class="tip" aria-label="About this connection" data-tip="Finding out whether this network can reach mail servers.">?</button>
+        <button id="retry" type="button" class="link" hidden>Try again</button>
+      </p>
     </div>
+    <progress id="progress" hidden aria-label="Progress"></progress>
+
+    <details>
+      <summary>Settings (optional)</summary>
+      <div class="settings">
+        <label class="inline"><input id="fast" type="checkbox"> Quick check only
+          <button type="button" class="tip" aria-label="About quick check" data-tip="Checks spelling and the domain, but does not ask the mail server whether the mailbox exists. Faster, and works on any network.">?</button>
+        </label>
+        <div>
+          <label for="helo">Hostname</label>
+          <button type="button" class="tip" aria-label="About hostname" data-tip="The name this computer gives to mail servers. It is detected for you. Fill it in only if you run a server with its own domain.">?</button>
+          <input id="helo" class="text" spellcheck="false" placeholder="Detected automatically">
+        </div>
+        <div>
+          <label for="sender">Sender mailbox</label>
+          <button type="button" class="tip" aria-label="About sender mailbox" data-tip="An address you own, shown to mail servers during the check. Leave it empty unless many results say the mail server refused to answer.">?</button>
+          <input id="sender" class="text" spellcheck="false" placeholder="Not needed">
+        </div>
+      </div>
+    </details>
   </form>
 
-  <main>
-    <table>
-      <thead><tr><th>Address</th><th>Status</th><th>Reason</th><th>Notes</th></tr></thead>
-      <tbody id="results"></tbody>
-    </table>
-    <p id="empty">Results will appear here.</p>
-  </main>
+  <section id="output" hidden>
+    <div class="toolbar">
+      <div id="filters" role="group" aria-label="Show results by status"></div>
+      <button id="copy" type="button" data-tip="Copies the addresses shown in the list below.">Copy shown</button>
+      <button id="export" type="button" data-tip="Saves every result, with explanations, to a file you can open in Excel.">Save as CSV</button>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Address</th>
+            <th>Result</th>
+            <th>Why <button type="button" class="tip" aria-label="About reasons" data-tip="Point at a reason to see what it means and what to do.">?</button></th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="results"></tbody>
+      </table>
+      <p id="none" hidden>No addresses with this result.</p>
+    </div>
+  </section>
+
+  <section id="guide">
+    <h2>What the results mean</h2>
+    <dl id="meanings"></dl>
+    <p>No email is ever sent to the addresses you check.</p>
+  </section>
+
+  <div id="tooltip" role="tooltip" hidden></div>
+  <script src="tooltip.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

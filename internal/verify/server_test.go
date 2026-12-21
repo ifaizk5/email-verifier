@@ -19,6 +19,7 @@ const probePrefix = "RCPT TO:<no-such-user-"
 // that accepts the recipient and rejects the random catch-all address.
 type fakeServer struct {
 	banner     string
+	greeting   string
 	extensions []string
 	sender     string
 	recipient  string
@@ -73,7 +74,7 @@ func (f *fakeServer) serve(conn net.Conn) {
 func (f *fakeServer) answer(line string, isEncrypted bool) string {
 	switch {
 	case strings.HasPrefix(line, "EHLO"):
-		return ehloReply(f.extensions)
+		return ehloReply(or(f.greeting, "hello"), f.extensions)
 	case f.requireTLS && !isEncrypted:
 		return "530 5.7.0 Must issue a STARTTLS command first"
 	case strings.HasPrefix(line, "MAIL"):
@@ -105,8 +106,8 @@ func (f *fakeServer) count(prefix string) int {
 	return total
 }
 
-func ehloReply(extensions []string) string {
-	lines := append([]string{"hello"}, extensions...)
+func ehloReply(greeting string, extensions []string) string {
+	lines := append([]string{greeting}, extensions...)
 	for i := range lines {
 		separator := "-"
 		if i == len(lines)-1 {
@@ -135,6 +136,7 @@ type fakeResolver struct {
 	mxErr error
 	ips   []netip.Addr
 	ipErr error
+	names []string
 
 	mu      sync.Mutex
 	lookups int
@@ -149,6 +151,10 @@ func (r *fakeResolver) LookupMX(context.Context, string) ([]*net.MX, error) {
 
 func (r *fakeResolver) LookupNetIP(context.Context, string, string) ([]netip.Addr, error) {
 	return r.ips, r.ipErr
+}
+
+func (r *fakeResolver) LookupAddr(context.Context, string) ([]string, error) {
+	return r.names, nil
 }
 
 func resolverFor(hosts ...string) *fakeResolver {

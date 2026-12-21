@@ -19,6 +19,9 @@ const resultEvent = "result"
 type App struct {
 	ctx context.Context
 
+	detecting sync.Mutex
+	network   *verify.Network
+
 	mu      sync.Mutex
 	cancel  context.CancelFunc
 	results []verify.Result
@@ -34,6 +37,41 @@ type CheckRequest struct {
 
 func (a *App) startup(ctx context.Context) { a.ctx = ctx }
 
+// Explanations is the wording for every status and reason.
+type Explanations struct {
+	Statuses map[verify.Status]string      `json:"statuses"`
+	Reasons  map[string]verify.Explanation `json:"reasons"`
+}
+
+// Explanations returns the wording the window shows in its tooltips.
+func (a *App) Explanations() Explanations {
+	return Explanations{Statuses: verify.Statuses, Reasons: verify.Reasons}
+}
+
+// Network reports what this connection allows. It detects once, then reuses the answer.
+func (a *App) Network() verify.Network {
+	a.detecting.Lock()
+	defer a.detecting.Unlock()
+	if a.network == nil {
+		network := verify.DetectNetwork(a.ctx)
+		a.network = &network
+	}
+	return *a.network
+}
+
+// ForgetNetwork makes the next call to Network detect the connection again.
+func (a *App) ForgetNetwork() {
+	a.detecting.Lock()
+	defer a.detecting.Unlock()
+	a.network = nil
+}
+
+// Count returns how many addresses the text holds.
+func (a *App) Count(text string) (int, error) {
+	addresses, err := verify.ReadAddresses(strings.NewReader(text))
+	return len(addresses), err
+}
+
 // Check tests every address and sends each result to the window as it is ready.
 // Stopping early is not an error: finished results are kept.
 func (a *App) Check(request CheckRequest) error {
@@ -44,9 +82,13 @@ func (a *App) Check(request CheckRequest) error {
 	if len(addresses) == 0 {
 		return errors.New("enter at least one address")
 	}
-	verifier, err := verify.New(verify.Config{
+	config := verify.Config{
 		Helo: request.Helo, Sender: request.Sender, Fast: request.Fast, PerProvider: 1,
-	})
+	}
+	if !config.Fast {
+		config = a.Network().Complete(config)
+	}
+	verifier, err := verify.New(config)
 	if err != nil {
 		return err
 	}
