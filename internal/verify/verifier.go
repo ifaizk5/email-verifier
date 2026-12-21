@@ -1,0 +1,224 @@
+// Package verify checks whether an email address can receive mail, without sending one.
+package verify
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"net"
+	"strings"
+	"time"
+)
+
+const (
+	checkTimeout     = 10 * time.Second
+	catchAllLifetime = 7 * 24 * time.Hour
+	maxHostsTried    = 3
+)
+
+// Config holds the settings for a Verifier. Helo and Sender are required unless Fast is set.
+type Config struct {
+	Helo        string
+	Sender      string
+	PerProvider int
+	Fast        bool
+}
+
+// Flags describe an address without changing its status.
+type Flags struct {
+	Role       bool `json:"role"`
+	Disposable bool `json:"disposable"`
+}
+
+// Result is the answer for one address. Reply is the mail server's own wording.
+type Result struct {
+	Email        string    `json:"email"`
+	Status       Status    `json:"status"`
+	Reason       string    `json:"reason"`
+	Flags        Flags     `json:"flags"`
+	Suggestion   string    `json:"suggestion,omitempty"`
+	Mode         string    `json:"mode"`
+	Retryable    bool      `json:"retryable"`
+	Cached       bool      `json:"cached"`
+	Reply        string    `json:"smtp_reply,omitempty"`
+	RulesVersion string    `json:"rules_version"`
+	CheckedAt    time.Time `json:"checked_at"`
+	DurationMS   int64     `json:"duration_ms"`
+}
+
+// Verifier is safe for concurrent use. Reuse one so its caches and limits take effect.
+type Verifier struct {
+	isFast   bool
+	hosts    *mailHostFinder
+	catchAll *ttlCache[bool]
+	lanes    *lanes
+	prober   *prober
+}
+
+// New returns a Verifier that uses the system's DNS resolver.
+func New(config Config) (*Verifier, error) {
+	return newVerifier(config, net.DefaultResolver)
+}
+
+func newVerifier(config Config, resolver Resolver) (*Verifier, error) {
+	v := &Verifier{
+		isFast:   config.Fast,
+		hosts:    newMailHostFinder(resolver),
+		catchAll: newTTLCache[bool](catchAllLifetime),
+	}
+	if config.Fast {
+		return v, nil
+	}
+	helo, err := NormalizeDomain(config.Helo)
+	if err != nil {
+		return nil, errors.New("server hostname must be a full name, such as verify.example.com")
+	}
+	sender, err := ParseAddress(config.Sender)
+	if err != nil {
+		return nil, errors.New("sender mailbox must be a valid email address")
+	}
+	if config.PerProvider < 1 {
+		return nil, errors.New("connections per provider must be at least 1")
+	}
+	v.lanes = newLanes(config.PerProvider)
+	v.prober = &prober{dial: dialPublic(resolver), helo: helo, sender: sender.String()}
+	return v, nil
+}
+
+// Check always returns a result. Problems reaching the mail server appear as Unknown.
+func (v *Verifier) Check(ctx context.Context, email string) Result {
+	started := time.Now()
+	result := Result{
+		Email:        strings.TrimSpace(email),
+		Mode:         v.mode(),
+		RulesVersion: RulesVersion,
+		CheckedAt:    started.UTC(),
+	}
+	answer := v.check(ctx, &result)
+	result.Status, result.Reason, result.Retryable = answer.status, answer.reason, retryable[answer]
+	result.DurationMS = time.Since(started).Milliseconds()
+	return result
+}
+
+func (v *Verifier) mode() string {
+	if v.isFast {
+		return "fast"
+	}
+	return "full"
+}
+
+func (v *Verifier) check(ctx context.Context, result *Result) verdict {
+	address, err := ParseAddress(result.Email)
+	if err != nil {
+		return verdictForError(err)
+	}
+	result.Email = address.String()
+	result.Flags = Flags{Role: isRole(address.Local), Disposable: disposableDomains[address.Domain]}
+	result.Suggestion = suggestionFor(address)
+
+	hosts, err := v.hosts.find(ctx, address.Domain)
+	if errors.Is(err, errNoMail) {
+		return verdictNoMail
+	}
+	if err != nil {
+		return verdictDNSFailure
+	}
+	if v.isFast {
+		return verdictNotChecked
+	}
+	return v.checkMailbox(ctx, address, hosts, result)
+}
+
+func (v *Verifier) checkMailbox(ctx context.Context, address Address, hosts []string, result *Result) verdict {
+	provider := providerOf(hosts[0])
+	lane := v.lanes.forProvider(provider)
+	if err := lane.enter(ctx); err != nil {
+		return verdictForError(err)
+	}
+	defer lane.leave()
+
+	// Read after waiting: the check ahead of this one may have just learned it.
+	isCatchAll, isKnown := v.catchAll.get(address.Domain)
+	if isCatchAll {
+		result.Cached = true
+		return verdictCatchAll
+	}
+	mail := envelope{recipient: address.String()}
+	if !isKnown {
+		mail.probe = randomAddress(address.Domain)
+	}
+	found, err := v.askHosts(ctx, hosts, mail)
+	if err != nil {
+		return verdictForError(err)
+	}
+	result.Reply = found.answer().String()
+	if !isKnown {
+		v.learnCatchAll(provider, address.Domain, found)
+	}
+	answer := v.judge(provider, address.Domain, found)
+	lane.record(answer)
+	return answer
+}
+
+// askHosts moves to the next mail server only when one gives no lasting answer.
+func (v *Verifier) askHosts(ctx context.Context, hosts []string, mail envelope) (found outcome, err error) {
+	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
+	defer cancel()
+	for _, host := range hosts[:min(len(hosts), maxHostsTried)] {
+		found, err = v.prober.check(ctx, host, mail)
+		isBusy := err == nil && found.refusal != nil && found.refusal.isTemporary()
+		if err == nil && !isBusy {
+			return found, nil
+		}
+	}
+	return found, err
+}
+
+func (v *Verifier) learnCatchAll(provider, domain string, found outcome) {
+	if state := classifyProbe(provider, found.probe); state != catchAllUnknown {
+		v.catchAll.set(domain, state == catchAllYes)
+	}
+}
+
+func (v *Verifier) judge(provider, domain string, found outcome) verdict {
+	if found.refusal != nil {
+		return classifySessionRefusal(*found.refusal)
+	}
+	if !found.recipient.isAccepted() {
+		return classifyRefusal(provider, found.recipient)
+	}
+	return classifyAccepted(v.catchAllState(domain), disposableDomains[domain])
+}
+
+func (v *Verifier) catchAllState(domain string) catchAllState {
+	isCatchAll, isKnown := v.catchAll.get(domain)
+	switch {
+	case !isKnown:
+		return catchAllUnknown
+	case isCatchAll:
+		return catchAllYes
+	default:
+		return catchAllNo
+	}
+}
+
+func verdictForError(err error) verdict {
+	switch {
+	case errors.Is(err, errUnsupported):
+		return verdictUnsupported
+	case errors.Is(err, errBadSyntax):
+		return verdictBadSyntax
+	case errors.Is(err, errPaused):
+		return verdictPaused
+	case errors.Is(err, errUnsafeHost):
+		return verdictUnsafe
+	case errors.Is(err, errConnect):
+		return verdictUnreachable
+	default:
+		return verdictTimeout
+	}
+}
+
+func randomAddress(domain string) string {
+	return "no-such-user-" + strings.ToLower(rand.Text()) + "@" + domain
+}

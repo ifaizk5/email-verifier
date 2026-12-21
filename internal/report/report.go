@@ -1,0 +1,79 @@
+// Package report writes results as text, JSON lines or CSV.
+package report
+
+import (
+	"encoding/csv"
+	"encoding/json"
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/ifaizk5/email-verifier/internal/verify"
+)
+
+// Writer writes one result.
+type Writer func(verify.Result) error
+
+var formats = map[string]func(io.Writer) (Writer, error){
+	"text": newText,
+	"json": newJSON,
+	"csv":  NewCSV,
+}
+
+// New returns a Writer for the "text", "json" or "csv" format.
+func New(format string, output io.Writer) (Writer, error) {
+	create, isKnown := formats[format]
+	if !isKnown {
+		return nil, fmt.Errorf("unknown format %q: use text, json or csv", format)
+	}
+	return create(output)
+}
+
+// newText quotes addresses, because untrusted input could contain terminal codes.
+func newText(output io.Writer) (Writer, error) {
+	return func(result verify.Result) error {
+		line := fmt.Sprintf("%-8s %-22s %q", result.Status, result.Reason, result.Email)
+		if result.Suggestion != "" {
+			line += fmt.Sprintf("  did you mean %q?", result.Suggestion)
+		}
+		_, err := fmt.Fprintln(output, line)
+		return err
+	}, nil
+}
+
+func newJSON(output io.Writer) (Writer, error) {
+	encoder := json.NewEncoder(output)
+	return func(result verify.Result) error { return encoder.Encode(result) }, nil
+}
+
+// NewCSV writes the header row and returns a Writer for the rows below it.
+func NewCSV(output io.Writer) (Writer, error) {
+	table := csv.NewWriter(output)
+	writeRow := func(cells ...string) error {
+		for i := range cells {
+			cells[i] = escapeFormula(cells[i])
+		}
+		if err := table.Write(cells); err != nil {
+			return err
+		}
+		table.Flush()
+		return table.Error()
+	}
+	write := func(r verify.Result) error {
+		return writeRow(r.Email, string(r.Status), r.Reason,
+			strconv.FormatBool(r.Flags.Role), strconv.FormatBool(r.Flags.Disposable),
+			r.Suggestion, strconv.FormatBool(r.Retryable), r.Reply, r.CheckedAt.Format(time.RFC3339))
+	}
+	return write, writeRow("email", "status", "reason", "role", "disposable",
+		"suggestion", "retryable", "smtp_reply", "checked_at")
+}
+
+// escapeFormula stops a spreadsheet from running a cell such as "=cmd()" as a formula.
+func escapeFormula(cell string) string {
+	if cell != "" && strings.ContainsRune("=+-@\t\r", rune(cell[0])) {
+		return "'" + cell
+	}
+	return cell
+}
