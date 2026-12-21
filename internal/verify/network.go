@@ -26,16 +26,17 @@ var referenceHosts = []string{
 
 var bracketedIP = regexp.MustCompile(`\[(?:IPv6:)?([0-9A-Fa-f.:]+)\]`)
 
-// Network describes how this computer appears to mail servers.
+// Network describes how this computer, or the user's own server, appears to mail servers.
 type Network struct {
 	CanReachMailServers bool   `json:"canReachMailServers"`
 	Helo                string `json:"helo"`
 	HasReverseDNS       bool   `json:"hasReverseDNS"`
 }
 
-// DetectNetwork finds out whether full checks can work here, and which name to use for them.
-func DetectNetwork(ctx context.Context) Network {
-	return detectNetwork(ctx, net.DefaultResolver, dialPublic(net.DefaultResolver))
+// DetectNetwork finds out whether full checks can work, and which name to use for them.
+// It describes the place dialer connects from. A nil dialer means this computer.
+func DetectNetwork(ctx context.Context, dialer Dialer) Network {
+	return detectNetwork(ctx, net.DefaultResolver, dialPublic(net.DefaultResolver, dialer))
 }
 
 // Complete fills in the settings the user left empty. Without access to mail

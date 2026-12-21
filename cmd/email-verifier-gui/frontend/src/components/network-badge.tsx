@@ -1,4 +1,4 @@
-import { LoaderCircle, Wifi, Zap } from "lucide-react";
+import { LoaderCircle, TriangleAlert, Wifi, Zap } from "lucide-react";
 import { Hint } from "@/components/hint";
 import type { Info, Network } from "@/lib/backend";
 import { useStore } from "@/lib/store";
@@ -13,7 +13,10 @@ function lookOf(network: Network | null, isQuickOnly: boolean, terms: Info["term
   if (network.canReachMailServers) {
     return { icon: Wifi, className: "text-valid", label: "Full check ready", text: terms.fullCheck };
   }
-  return { icon: Zap, className: "text-risky", label: "Quick check", text: `This network cannot reach mail servers. ${terms.quickCheck}` };
+  if (network.problem) {
+    return { icon: TriangleAlert, className: "text-risky", label: "Server not connected", text: network.problem };
+  }
+  return { icon: Zap, className: "text-risky", label: "Quick check", text: `Mail servers cannot be reached. ${terms.quickCheck}` };
 }
 
 /** Tells which kind of check will run, and why. */

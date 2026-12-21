@@ -15,6 +15,7 @@ import (
 const (
 	startedEvent = "started"
 	resultsEvent = "results"
+	waitingEvent = "waiting"
 	// Results reach the window in groups, so a long list does not redraw it for every address.
 	batchInterval = 120 * time.Millisecond
 )
@@ -23,6 +24,13 @@ const (
 type Progress struct {
 	SessionID string          `json:"sessionId"`
 	Results   []verify.Result `json:"results"`
+}
+
+// Waiting tells the window that busy mail servers will be checked again.
+type Waiting struct {
+	SessionID string    `json:"sessionId"`
+	Count     int       `json:"count"`
+	RetryAt   time.Time `json:"retryAt"`
 }
 
 // Inspect reports what the text holds, without checking it.
@@ -54,10 +62,7 @@ func (a *App) Check(text string) (history.Summary, error) {
 	a.current = session
 	a.mu.Unlock()
 	a.emit(startedEvent, session.Summary)
-	if err := a.run(ctx, verifier, session, entries.Addresses); err != nil {
-		return history.Summary{}, err
-	}
-	return a.finish(session, a.Settings().KeepHistory)
+	return a.run(ctx, job{verifier, session, a.Settings().KeepHistory}, entries.Addresses)
 }
 
 // Recheck tests some addresses of a session again and replaces their results. It updates
@@ -76,10 +81,7 @@ func (a *App) Recheck(sessionID string, emails []string) (history.Summary, error
 	if err != nil {
 		return history.Summary{}, err
 	}
-	if err := a.run(ctx, verifier, session, emails); err != nil {
-		return history.Summary{}, err
-	}
-	return a.finish(session, a.store.Has(sessionID))
+	return a.run(ctx, job{verifier, session, a.store.Has(sessionID)}, emails)
 }
 
 // Stop ends the current check, if there is one. Finished results are kept.
@@ -116,7 +118,11 @@ func (a *App) end() {
 func (a *App) prepare() (*verify.Verifier, string, error) {
 	config := a.Settings().config()
 	if !config.Fast {
-		config = a.Network().Complete(config)
+		completed, err := a.complete(config)
+		if err != nil {
+			return nil, "", err
+		}
+		config = completed
 	}
 	mode := "full"
 	if config.Fast {
@@ -135,23 +141,55 @@ func (a *App) prepare() (*verify.Verifier, string, error) {
 	return verifier, mode, nil
 }
 
-func (a *App) run(ctx context.Context, verifier *verify.Verifier, session *history.Session, emails []string) error {
+// job is one check in progress. isKept says whether its results belong in History.
+type job struct {
+	verifier *verify.Verifier
+	session  *history.Session
+	isKept   bool
+}
+
+// run checks the addresses, then gives busy mail servers a second chance. Results are saved
+// before the wait, so closing the app during it loses nothing.
+func (a *App) run(ctx context.Context, work job, emails []string) (history.Summary, error) {
+	busy, err := a.checkOnce(ctx, work, emails)
+	if err != nil {
+		return history.Summary{}, err
+	}
+	summary, err := a.finish(work.session, work.isKept)
+	if err != nil || len(busy) == 0 || !a.Settings().RetryBusy || ctx.Err() != nil {
+		return summary, err
+	}
+	a.emit(waitingEvent, Waiting{SessionID: summary.ID, Count: len(busy), RetryAt: time.Now().Add(a.retryDelay)})
+	if verify.Wait(ctx, a.retryDelay) != nil {
+		return summary, nil // The user stopped it, and the first results are already saved.
+	}
+	if _, err := a.checkOnce(ctx, work, busy); err != nil {
+		return summary, err
+	}
+	return a.finish(work.session, work.isKept && a.store.Has(summary.ID))
+}
+
+// checkOnce returns the addresses whose mail server was busy.
+func (a *App) checkOnce(ctx context.Context, work job, emails []string) (busy []string, err error) {
 	batch := &batch{send: func(results []verify.Result) {
 		a.mu.Lock()
-		session.Put(results...)
+		work.session.Put(results...)
 		a.mu.Unlock()
-		a.emit(resultsEvent, Progress{SessionID: session.Summary.ID, Results: results})
+		a.emit(resultsEvent, Progress{SessionID: work.session.Summary.ID, Results: results})
 	}}
 	stopFlushing := batch.flushEvery(batchInterval)
-	err := verifier.CheckAsReady(ctx, emails, a.Settings().Workers, func(result verify.Result) error {
+	err = work.verifier.CheckAsReady(ctx, emails, a.Settings().Workers, func(result verify.Result) error {
+		if result.IsBusy() {
+			busy = append(busy, result.Email)
+		}
 		batch.add(result)
 		return nil
 	})
 	stopFlushing()
 	if errors.Is(err, context.Canceled) {
-		return nil
+		return busy, nil
 	}
-	return err
+	return busy, err
 }
 
 func (a *App) finish(session *history.Session, isKept bool) (history.Summary, error) {

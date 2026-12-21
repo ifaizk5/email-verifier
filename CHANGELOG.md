@@ -3,6 +3,19 @@
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor
 version may change behaviour.
 
+## [0.5.0] - 2026-12-21
+
+### Added
+
+- Check through your own server over SSH, so mail servers that refuse home connections can answer. Use **Your own server** in Settings, or `-server user@host`
+- Automatic second check after 6 minutes for mail servers that ask to try again later. It is on in the desktop app and can be turned off in Settings. On the command line, use `-retry`
+- New reasons `ip_blocked` and `own_server_unavailable`. Both have the status `unknown`
+
+### Changed
+
+- Refusals of your internet address now use `ip_blocked` instead of `blocked`, and are no longer marked `retryable`. The rules version is 3
+- The made-up address used to test a domain stays the same between checks, so a second check can succeed
+
 ## [0.4.0] - 2026-12-21
 
 ### Added

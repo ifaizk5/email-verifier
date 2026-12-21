@@ -44,11 +44,12 @@ function NewList() {
 function NetworkNotice() {
   const { info, network, settings, retryNetwork } = useStore();
   if (!network || network.canReachMailServers || settings.quickOnly) return null;
+  const place = settings.server ? "Your server" : "This network";
   return (
     <div role="status" className="flex items-center justify-between gap-4 rounded-xl border border-risky/40 bg-risky/5 px-4 py-3">
       <p className="text-pretty">
-        <span className="font-medium">Quick check will be used.</span>{" "}
-        This network does not let the app reach mail servers. {info.terms.quickCheck}
+        <span className="font-medium">{network.problem ? "Your server is not connected." : "Quick check will be used."}</span>{" "}
+        {network.problem ? "Fix or remove it in Settings before checking." : `${place} cannot reach mail servers. ${info.terms.quickCheck}`}
       </p>
       <Hint text={TIPS.retryNetwork}>
         <Button variant="outline" onClick={retryNetwork}><RefreshCw /> Try again</Button>

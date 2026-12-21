@@ -14,7 +14,10 @@ const (
 	pauseDuration     = 15 * time.Minute
 )
 
-var errPaused = errors.New("provider is cooling down")
+var (
+	errPaused    = errors.New("provider is cooling down")
+	errIPRefused = errors.New("provider refuses this IP address")
+)
 
 // lane limits work for one mail provider and pauses it after repeated blocks.
 type lane struct {
@@ -23,6 +26,7 @@ type lane struct {
 	mu          sync.Mutex
 	blocks      int
 	pausedUntil time.Time
+	pauseReason error
 }
 
 type lanes struct {
@@ -50,25 +54,28 @@ func (l *lane) enter(ctx context.Context) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-	if l.isPaused() {
+	if err := l.paused(); err != nil {
 		l.leave()
-		return errPaused
+		return err
 	}
 	return nil
 }
 
 func (l *lane) leave() { <-l.slots }
 
-func (l *lane) isPaused() bool {
+func (l *lane) paused() error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return time.Now().Before(l.pausedUntil)
+	if time.Now().Before(l.pausedUntil) {
+		return l.pauseReason
+	}
+	return nil
 }
 
 func (l *lane) record(answer verdict) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if answer != verdictBlocked {
+	if !answer.isBlock() {
 		l.blocks = 0
 		return
 	}
@@ -76,6 +83,10 @@ func (l *lane) record(answer verdict) {
 	if l.blocks >= blocksBeforePause {
 		l.blocks = 0
 		l.pausedUntil = time.Now().Add(pauseDuration)
+		l.pauseReason = errPaused
+		if answer == verdictIPBlocked {
+			l.pauseReason = errIPRefused
+		}
 	}
 }
 

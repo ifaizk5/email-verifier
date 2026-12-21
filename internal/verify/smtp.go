@@ -185,7 +185,8 @@ func (s *session) testInTurn(from string, mail envelope) (outcome, error) {
 		return outcome{}, err
 	}
 	found := outcome{recipient: recipient}
-	if mail.probe != "" && recipient.isAccepted() {
+	// A busy server must see the made-up address now, or it would ask it to wait again later.
+	if mail.probe != "" && (recipient.isAccepted() || recipient.isTemporary()) {
 		found.probe = optional(s.command(rcptTo(mail.probe)))
 	}
 	return found, nil

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/ifaizk5/email-verifier/internal/history"
+	"github.com/ifaizk5/email-verifier/internal/tunnel"
 	"github.com/ifaizk5/email-verifier/internal/verify"
 )
 
@@ -33,12 +34,14 @@ type Settings struct {
 	Sender           string `json:"sender"`
 	PerProvider      int    `json:"perProvider"`
 	Workers          int    `json:"workers"`
+	Server           string `json:"server"`
+	RetryBusy        bool   `json:"retryBusy"`
 }
 
 func defaultSettings() Settings {
 	return Settings{
 		Theme: "system", ExportFormat: "csv", KeepHistory: true,
-		PerProvider: 1, Workers: verify.DefaultWorkers,
+		PerProvider: 1, Workers: verify.DefaultWorkers, RetryBusy: true,
 	}
 }
 
@@ -73,6 +76,11 @@ func (s Settings) validate() error {
 	if s.Workers < 1 || s.Workers > maxWorkers {
 		return fmt.Errorf("addresses at the same time must be between 1 and %d", maxWorkers)
 	}
+	if s.Server != "" {
+		if err := tunnel.Validate(s.Server); err != nil {
+			return err
+		}
+	}
 	return s.config().Validate()
 }
 
@@ -87,11 +95,15 @@ func (a *App) Settings() Settings {
 func (a *App) SaveSettings(settings Settings) (Settings, error) {
 	settings.Hostname = strings.TrimSpace(settings.Hostname)
 	settings.Sender = strings.TrimSpace(settings.Sender)
+	settings.Server = strings.TrimSpace(settings.Server)
 	if err := settings.validate(); err != nil {
 		return a.Settings(), err
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if a.cancel != nil && settings.Server != a.settings.Server {
+		return a.settings, errors.New("wait for the current check to finish, or stop it, before changing the server")
+	}
 	if err := history.WriteJSON(a.settingsPath, settings); err != nil {
 		return a.settings, fmt.Errorf("settings could not be saved: %w", err)
 	}

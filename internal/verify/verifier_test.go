@@ -9,6 +9,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/ifaizk5/email-verifier/internal/tunnel"
 )
 
 const (
@@ -39,13 +41,22 @@ func TestReplies(t *testing.T) {
 		"disabled":             {server: &fakeServer{recipient: "550 5.2.1 disabled"}, want: verdictDisabled},
 		"full":                 {server: &fakeServer{recipient: "552 5.2.2 over quota"}, want: verdictFull},
 		"full for now":         {server: &fakeServer{recipient: "452 4.2.2 over quota"}, want: verdictFull},
-		"blocked":              {server: &fakeServer{recipient: "550 5.7.1 listed at Spamhaus"}, want: verdictBlocked},
-		"our sender refused":   {server: &fakeServer{recipient: "550 Sender address rejected: user unknown"}, want: verdictBlocked},
-		"greylisted":           {server: &fakeServer{recipient: "451 4.7.1 try later"}, want: verdictTemporary},
-		"cannot verify":        {server: &fakeServer{recipient: "252 cannot verify"}, want: verdictOther},
-		"banner refused":       {server: &fakeServer{banner: "554 go away"}, want: verdictBlocked},
-		"envelope not found":   {server: &fakeServer{sender: "550 5.1.1 user unknown"}, want: verdictBlocked},
-		"access denied":        {server: &fakeServer{recipient: "550 5.4.1 Recipient address rejected: Access denied."}, want: verdictOther},
+		"blocked":              {server: &fakeServer{recipient: "550 5.7.1 rejected"}, want: verdictBlocked},
+		"blocked by Microsoft": {
+			server: &fakeServer{recipient: "550 5.7.1 Service unavailable, Client host [192.0.2.1] blocked using Spamhaus."},
+			want:   verdictIPBlocked,
+		},
+		"blocked by Zoho": {
+			server: &fakeServer{recipient: "550 5.7.1 We generally do not accept email from dynamic IP's."},
+			want:   verdictIPBlocked,
+		},
+		"IP refused at once": {server: &fakeServer{banner: "554 listed on a blocklist"}, want: verdictIPBlocked},
+		"our sender refused": {server: &fakeServer{recipient: "550 Sender address rejected: user unknown"}, want: verdictBlocked},
+		"greylisted":         {server: &fakeServer{recipient: "451 4.7.1 try later"}, want: verdictTemporary},
+		"cannot verify":      {server: &fakeServer{recipient: "252 cannot verify"}, want: verdictOther},
+		"banner refused":     {server: &fakeServer{banner: "554 go away"}, want: verdictBlocked},
+		"envelope not found": {server: &fakeServer{sender: "550 5.1.1 user unknown"}, want: verdictBlocked},
+		"access denied":      {server: &fakeServer{recipient: "550 5.4.1 Recipient address rejected: Access denied."}, want: verdictOther},
 		"access denied at Microsoft": {
 			server: &fakeServer{recipient: "550 5.4.1 Recipient address rejected: Access denied."},
 			host:   "example-com.mail.protection.outlook.com.",
@@ -163,7 +174,7 @@ func TestPrivateMailServerIsRefused(t *testing.T) {
 	for _, ip := range []string{"127.0.0.1", "10.0.0.5", "169.254.169.254", "100.64.0.1", "::1", "fd00::1", "::ffff:192.168.1.1"} {
 		resolver := resolverFor(testHost)
 		resolver.ips = []netip.Addr{netip.MustParseAddr(ip)}
-		verifier := newTestVerifier(t, resolver, dialPublic(resolver))
+		verifier := newTestVerifier(t, resolver, dialPublic(resolver, nil))
 		expect(t, verifier.Check(context.Background(), testAddress), verdictUnsafe)
 	}
 }
@@ -336,4 +347,40 @@ func TestProviderIsNamed(t *testing.T) {
 			t.Errorf("%s: got %q, want %q", host, got, want)
 		}
 	}
+}
+
+func TestPauseKeepsTheBlockedIPReason(t *testing.T) {
+	server := &fakeServer{recipient: "550 5.7.1 listed at Spamhaus"}
+	verifier := newTestVerifier(t, resolverFor(testHost), server.dial)
+	for range blocksBeforePause + 1 {
+		expect(t, verifier.Check(context.Background(), testAddress), verdictIPBlocked)
+	}
+	if server.sessions != blocksBeforePause {
+		t.Errorf("got %d sessions, want %d", server.sessions, blocksBeforePause)
+	}
+}
+
+func TestBusyServerSeesTheSameProbeAgain(t *testing.T) {
+	server := &fakeServer{recipient: "451 4.7.1 later", probe: "451 4.7.1 later"}
+	verifier := newTestVerifier(t, resolverFor(testHost), server.dial)
+	if first := verifier.Check(context.Background(), testAddress); !first.IsBusy() {
+		t.Fatalf("got %v, want a busy server", first.Reason)
+	}
+	server.recipient, server.probe = "", ""
+	expect(t, verifier.Check(context.Background(), testAddress), verdictAccepted)
+	probes := map[string]bool{}
+	for _, command := range server.commands {
+		if strings.HasPrefix(command, probePrefix) {
+			probes[command] = true
+		}
+	}
+	if len(probes) != 1 || server.count(probePrefix) != 2 {
+		t.Errorf("got %d probes of %d kinds, want the same one twice", server.count(probePrefix), len(probes))
+	}
+}
+
+func TestLostServerIsNotBlamedOnTheAddress(t *testing.T) {
+	dial := func(context.Context, string) (net.Conn, error) { return nil, tunnel.ErrUnavailable }
+	verifier := newTestVerifier(t, resolverFor(testHost), dial)
+	expect(t, verifier.Check(context.Background(), testAddress), verdictNoServer)
 }

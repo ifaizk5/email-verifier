@@ -1,9 +1,28 @@
 package verify
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 // DefaultWorkers is how many addresses are checked at the same time.
 const DefaultWorkers = 20
+
+// RetryDelay is how long to wait before checking a busy server again. Many servers turn
+// away strangers for five minutes, to see whether they come back.
+const RetryDelay = 6 * time.Minute
+
+// Wait pauses for delay, or until ctx is cancelled.
+func Wait(ctx context.Context, delay time.Duration) error {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
 
 type indexedResult struct {
 	index  int

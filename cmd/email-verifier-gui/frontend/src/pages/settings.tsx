@@ -1,6 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { AdvancedSettings } from "@/components/advanced-settings";
 import { Card, Page, PageHeader } from "@/components/layout";
+import { ServerSetting } from "@/components/server-setting";
 import { SettingRow } from "@/components/setting-row";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -58,18 +59,28 @@ function NetworkSettings() {
   const connection = canReach ? "Mail servers can be reached" : "Mail servers cannot be reached";
   const isFull = canReach && !settings.quickOnly;
   const isDetecting = !network && !settings.quickOnly;
-  const kind = isFull ? "Full check" : "Quick check";
+  const isStopped = Boolean(network?.problem) && !settings.quickOnly;
+  const kinds = [
+    [isDetecting, "Checking…"],
+    [isStopped, "Waiting for your server"],
+    [isFull, "Full check"],
+  ] as const;
+  const kind = kinds.find(([applies]) => applies)?.[1] ?? "Quick check";
   return (
     <Card title="Network">
       <div className="divide-y">
         <SettingRow label="Connection" description={network ? connection : "Checking…"} help={info.terms.port25}>
           <Button variant="outline" disabled={!network} onClick={retryNetwork}><RefreshCw className={network ? "" : "animate-spin"} /> Retry</Button>
         </SettingRow>
+        <ServerSetting />
         <SettingRow label="Kind of check" help={isFull ? info.terms.fullCheck : info.terms.quickCheck}>
-          <span className="text-muted-foreground">{isDetecting ? "Checking…" : kind}</span>
+          <span className="text-muted-foreground">{kind}</span>
         </SettingRow>
         <SettingRow label="Detected name" help={info.terms.hostname}>
           <span data-selectable className="font-mono text-xs text-muted-foreground">{network ? network.helo || "Not detected" : "Checking…"}</span>
+        </SettingRow>
+        <SettingRow id="retry-busy" label="Check busy mail servers again" description={TIPS.retryBusy}>
+          <Switch id="retry-busy" checked={settings.retryBusy} onCheckedChange={(retryBusy) => saveSettings({ retryBusy })} />
         </SettingRow>
         <SettingRow id="quick-only" label="Always use the quick check" description={info.terms.quickCheck}>
           <Switch id="quick-only" checked={settings.quickOnly} onCheckedChange={(quickOnly) => saveSettings({ quickOnly })} />

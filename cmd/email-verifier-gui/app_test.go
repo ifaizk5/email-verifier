@@ -33,6 +33,7 @@ func TestSettingsAreKeptAndChecked(t *testing.T) {
 	}
 	for name, change := range map[string]func(*Settings){
 		"hostname":    func(s *Settings) { s.Hostname = "not a host" },
+		"server":      func(s *Settings) { s.Server = "nobody" },
 		"sender":      func(s *Settings) { s.Sender = "nobody" },
 		"theme":       func(s *Settings) { s.Theme = "pink" },
 		"connections": func(s *Settings) { s.PerProvider = 0 },
@@ -109,5 +110,22 @@ func TestBatchSendsEverythingOnce(t *testing.T) {
 	stop()
 	if sent != 500 {
 		t.Errorf("sent %d", sent)
+	}
+}
+
+func TestUnusableServerStopsTheCheck(t *testing.T) {
+	t.Setenv("USERPROFILE", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	app := newTestApp(t)
+	settings := app.Settings()
+	settings.Server = "me@verify.example.com"
+	if _, err := app.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	if connection := app.Network(); connection.Problem == "" || connection.CanReachMailServers {
+		t.Errorf("got %+v, want a problem", connection)
+	}
+	if _, err := app.Check("person@example.com"); err == nil || len(app.Sessions()) != 0 {
+		t.Errorf("got %v, want the check to stop instead of using this computer", err)
 	}
 }

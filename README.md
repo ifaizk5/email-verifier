@@ -56,12 +56,29 @@ are `text`, `json` and `csv`. Run `email-verifier -help` for every option.
 To set itself up, the program greets a Google or Microsoft mail server, which reports your public
 IP address back. During a full check, the mail servers you contact can also see that address.
 
-Many mail servers refuse home connections, and those results are `unknown`. For the best results,
-run the program on a server with its own domain and matching reverse DNS, and set a mailbox you own:
+## Fewer unknown results
+
+Many mail servers refuse home connections, whatever the address. To get answers from them, check
+through a server you rent:
+
+1. Rent a small Linux server from a host that allows outbound port 25. Many block it, so ask first.
+2. Point a name you own, such as `verify.example.com`, to the server. Set its reverse DNS to the
+   same name.
+3. Set up an SSH key for it, then connect once with `ssh user@verify.example.com` and accept it.
+4. Enter `user@verify.example.com` under **Settings > Your own server**, or use the command line:
 
 ```sh
-email-verifier -helo verify.example.com -from check@example.com person@example.org
+email-verifier -server user@verify.example.com -retry -file contacts.csv -format csv > results.csv
 ```
+
+Nothing has to be installed on the server, and its name and IP address are detected for you. If the
+server cannot be used, the check stops instead of using your own connection. Domain lookups still
+happen on your computer. If your key has a passphrase, unlock it first with `ssh-add`.
+
+Some mail servers ask strangers to come back in a few minutes. The desktop app waits and checks
+those addresses again by itself. On the command line, add `-retry`.
+
+Some results stay `unknown`, because not every mail server gives a clear answer.
 
 ## Results
 
@@ -89,6 +106,7 @@ go test ./...
 ```
 
 - `internal/verify`: the engine both programs use, with the shared explanations
+- `internal/tunnel`: checks through your own server, over SSH
 - `internal/report`: CSV, TXT and JSON output
 - `internal/history`: saved checks
 - `brand`: the logo, icons and colors, with a [short guide](brand/README.md)

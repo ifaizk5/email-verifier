@@ -56,6 +56,14 @@ var Reasons = map[string]Explanation{
 		"Mail server refused to answer",
 		"The mail server refused this computer, not the address. This is common on home connections.",
 	},
+	"ip_blocked": {
+		"Internet address blocked",
+		"The mail server does not accept your IP address, which is common on home connections. Trying again will not help. Checking through your own server can.",
+	},
+	"own_server_unavailable": {
+		"Your server did not respond",
+		"The connection to your own server failed, so this address was not checked. Check that the server is on, then try again.",
+	},
 	"provider_paused": {
 		"Paused for this provider",
 		"This provider refused several checks in a row. Wait 15 minutes, then check again.",
@@ -107,5 +115,6 @@ var Terms = map[string]string{
 	"sender":      "An address you own, shown to mail servers during a check. Leave it empty unless many servers refuse to answer.",
 	"perProvider": "How many connections to one mail provider may be open at once. Higher is faster, but providers may block you. Keep it at 1 on a home connection.",
 	"workers":     "How many addresses are checked at the same time across all providers.",
+	"server":      "Mail servers often refuse home connections. A server you rent, with port 25 open, gets more answers. The app connects to it with your SSH key.",
 	"provider":    "The company that runs the mail server for this address.",
 }

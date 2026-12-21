@@ -15,6 +15,11 @@ const (
 
 var errUnsafeHost = errors.New("mail server has no public IP address")
 
+// Dialer opens connections. Tunnel is one that starts them from the user's own server.
+type Dialer interface {
+	DialContext(ctx context.Context, network, address string) (net.Conn, error)
+}
+
 type dialFunc func(ctx context.Context, host string) (net.Conn, error)
 
 var reservedRanges = []netip.Prefix{
@@ -34,7 +39,10 @@ var reservedRanges = []netip.Prefix{
 
 // dialPublic connects to the exact IP it checked, so a DNS change cannot redirect
 // the connection into a private network.
-func dialPublic(resolver Resolver) dialFunc {
+func dialPublic(resolver Resolver, dialer Dialer) dialFunc {
+	if dialer == nil {
+		dialer = &net.Dialer{}
+	}
 	return func(ctx context.Context, host string) (net.Conn, error) {
 		ctx, cancel := context.WithTimeout(ctx, connectTimeout)
 		defer cancel()
@@ -46,7 +54,6 @@ func dialPublic(resolver Resolver) dialFunc {
 		if !isFound {
 			return nil, errUnsafeHost
 		}
-		var dialer net.Dialer
 		return dialer.DialContext(ctx, "tcp", netip.AddrPortFrom(ip, smtpPort).String())
 	}
 }

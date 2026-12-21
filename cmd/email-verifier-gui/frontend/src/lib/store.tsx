@@ -2,12 +2,12 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Rea
 import { toast } from "sonner";
 import {
   backend, messageOf, onEvent,
-  type Entries, type Info, type Network, type Progress, type Result, type Session, type Settings, type Summary,
+  type Entries, type Info, type Network, type Progress, type Result, type Session, type Settings, type Summary, type Waiting,
 } from "./backend";
 import { addresses } from "./format";
 
 export type Page = "dashboard" | "checker" | "history" | "settings" | "about";
-export type Run = { sessionId: string; done: number; expected: number; latest: string };
+export type Run = { sessionId: string; done: number; expected: number; latest: string; waiting?: Waiting };
 
 const NO_ENTRIES: Entries = { addresses: [], duplicates: 0, unreadable: [] };
 const INSPECT_DELAY_MS = 200;
@@ -36,6 +36,7 @@ type Store = {
   remove(id: string): Promise<void>;
   saveSettings(changes: Partial<Settings>): Promise<boolean>;
   retryNetwork(): Promise<void>;
+  connectServer(server: string): Promise<void>;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -56,6 +57,13 @@ function merge(session: Session | null, { sessionId, results }: Progress): Sessi
     return newer ?? result;
   });
   return { ...session, results: fresh.size > 0 ? [...kept, ...fresh.values()] : kept };
+}
+
+/** Tells whether full checks work now. The details are in Settings and next to the list. */
+function announceNetwork({ canReachMailServers, problem }: Network) {
+  if (problem) toast.error("Your server could not be used", { description: "Settings shows the reason." });
+  else if (canReachMailServers) toast.success("Full check is available");
+  else toast.warning("Mail servers cannot be reached", { description: "Quick check will be used." });
 }
 
 const withSummary = (session: Session | null, summary: Summary) =>
@@ -87,7 +95,7 @@ export function StoreProvider({ info, initialSettings, children }: { info: Info;
   useEffect(() => {
     backend.Network().then((found) => {
       setNetwork(found);
-      if (!found.canReachMailServers) toast.warning("Mail servers cannot be reached", { description: "Switched to quick check." });
+      if (!found.canReachMailServers) announceNetwork(found);
     });
     refreshSummaries();
   }, [refreshSummaries]);
@@ -103,12 +111,15 @@ export function StoreProvider({ info, initialSettings, children }: { info: Info;
       setOpened((session) => merge(session, progress));
       setRun((current) => current && {
         ...current,
-        done: current.done + progress.results.length,
+        // Second checks of busy servers were already counted.
+        done: Math.min(current.done + progress.results.length, current.expected),
         latest: (progress.results.at(-1) as Result).email,
       });
     });
+    const stopWaiting = onEvent<Waiting>("waiting", (waiting) => setRun((current) => current && { ...current, waiting }));
     return () => {
       stopStarted();
+      stopWaiting();
       stopResults();
     };
   }, []);
@@ -195,13 +206,16 @@ export function StoreProvider({ info, initialSettings, children }: { info: Info;
     setNetwork(null);
     const found = await backend.RetryNetwork();
     setNetwork(found);
-    if (found.canReachMailServers) toast.success("Full check is available");
-    else toast.warning("Mail servers still cannot be reached", { description: "Quick check will be used." });
+    announceNetwork(found);
   }, []);
+
+  const connectServer = useCallback(async (server: string) => {
+    if (await saveSettings({ server })) await retryNetwork();
+  }, [saveSettings, retryNetwork]);
 
   const store = useMemo<Store>(() => ({
     info, settings, network, summaries, page, draft, entries, isEditing, isStarting, live, opened, run,
-    goTo, setDraft, setEditing, check, recheck, open, remove, saveSettings, retryNetwork,
+    goTo, setDraft, setEditing, check, recheck, open, remove, saveSettings, retryNetwork, connectServer,
     startNewList: () => {
       setDraft("");
       setEditing(true);
@@ -209,7 +223,7 @@ export function StoreProvider({ info, initialSettings, children }: { info: Info;
     },
     close: () => setOpened(null),
   }), [info, settings, network, summaries, page, draft, entries, isEditing, isStarting, live, opened, run,
-    check, recheck, open, remove, saveSettings, retryNetwork]);
+    check, recheck, open, remove, saveSettings, retryNetwork, connectServer]);
 
   return <StoreContext value={store}>{children}</StoreContext>;
 }

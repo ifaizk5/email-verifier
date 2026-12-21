@@ -3,9 +3,17 @@ import { Hint } from "@/components/hint";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { backend } from "@/lib/backend";
-import { formatNumber } from "@/lib/format";
+import { addresses, formatNumber } from "@/lib/format";
 import type { Run } from "@/lib/store";
 import { TIPS } from "@/lib/tips";
+
+function describe({ latest, waiting }: Run) {
+  if (waiting) {
+    const time = new Date(waiting.retryAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    return `${addresses(waiting.count)} at busy mail servers. Checking again at ${time}.`;
+  }
+  return latest ? `Last checked: ${latest}` : "Contacting mail servers…";
+}
 
 export function RunProgress({ run }: { run: Run }) {
   const percentage = Math.floor((run.done / run.expected) * 100);
@@ -13,13 +21,13 @@ export function RunProgress({ run }: { run: Run }) {
     <div className="flex items-center gap-4 rounded-xl border bg-card px-4 py-3 shadow-xs">
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex justify-between gap-4 text-xs">
-          <span className="truncate">{run.latest ? `Last checked: ${run.latest}` : "Contacting mail servers…"}</span>
+          <span className="truncate">{describe(run)}</span>
           <span className="shrink-0 text-muted-foreground tabular-nums">
             {formatNumber(run.done)} done, {formatNumber(run.expected - run.done)} left · {percentage}%
           </span>
         </div>
         <Progress value={percentage} aria-label="Check progress" />
-        <p className="text-xs text-muted-foreground">{TIPS.sameProvider}</p>
+        <p className="text-xs text-muted-foreground">{run.waiting ? TIPS.waiting : TIPS.sameProvider}</p>
       </div>
       <Hint text={TIPS.stop}>
         <Button variant="outline" onClick={() => backend.Stop()}><Square /> Stop</Button>

@@ -11,6 +11,7 @@ import (
 	"os/signal"
 
 	"github.com/ifaizk5/email-verifier/internal/report"
+	"github.com/ifaizk5/email-verifier/internal/tunnel"
 	"github.com/ifaizk5/email-verifier/internal/verify"
 )
 
@@ -28,6 +29,8 @@ type options struct {
 	format      string
 	showVersion bool
 	inputPath   string
+	server      string
+	retry       bool
 	addresses   []string
 }
 
@@ -57,6 +60,8 @@ func parseOptions(args []string) (options, error) {
 	flags.StringVar(&opts.config.Helo, "helo", "", "this computer's hostname (default: detected)")
 	flags.StringVar(&opts.config.Sender, "from", "", "a mailbox to use as the sender (default: none needed)")
 	flags.BoolVar(&opts.config.Fast, "fast", false, "check syntax and DNS only; works without port 25")
+	flags.StringVar(&opts.server, "server", "", "check through your own server, as user@host, using your SSH key")
+	flags.BoolVar(&opts.retry, "retry", false, "wait and check busy mail servers again; results appear at the end")
 	flags.IntVar(&opts.config.PerProvider, "per-provider", 1, "connections allowed to one mail provider")
 	flags.IntVar(&opts.workers, "workers", verify.DefaultWorkers, "addresses checked at the same time")
 	flags.StringVar(&opts.format, "format", "text", "output format: text, json or csv")
@@ -82,6 +87,14 @@ func run(ctx context.Context, opts options, output io.Writer) error {
 	if len(addresses) == 0 {
 		return errors.New("no addresses given; run with -help for usage")
 	}
+	if opts.server != "" && !opts.config.Fast {
+		server, err := tunnel.Open(ctx, opts.server)
+		if err != nil {
+			return err
+		}
+		defer server.Close()
+		opts.config.Dialer = server
+	}
 	verifier, err := verify.New(completeConfig(ctx, opts.config))
 	if err != nil {
 		return err
@@ -91,7 +104,7 @@ func run(ctx context.Context, opts options, output io.Writer) error {
 		return err
 	}
 	unreachable := 0
-	err = verifier.CheckAll(ctx, addresses, opts.workers, func(result verify.Result) error {
+	err = checkAll(ctx, verifier, addresses, opts, func(result verify.Result) error {
 		if result.Reason == verify.ReasonConnectionFailed {
 			unreachable++
 		}
@@ -103,14 +116,60 @@ func run(ctx context.Context, opts options, output io.Writer) error {
 	return err
 }
 
+func checkAll(ctx context.Context, verifier *verify.Verifier, addresses []string, opts options, emit func(verify.Result) error) error {
+	if !opts.retry {
+		return verifier.CheckAll(ctx, addresses, opts.workers, emit)
+	}
+	results, err := checkTwice(ctx, verifier, addresses, opts.workers)
+	for _, result := range results {
+		if err := emit(result); err != nil {
+			return err
+		}
+	}
+	return err
+}
+
+// checkTwice gives busy servers a second chance. If the user stops it, the results so far are returned.
+func checkTwice(ctx context.Context, verifier *verify.Verifier, addresses []string, workers int) ([]verify.Result, error) {
+	var results []verify.Result
+	var busy []string
+	var positions []int
+	err := verifier.CheckAll(ctx, addresses, workers, func(result verify.Result) error {
+		if result.IsBusy() {
+			busy = append(busy, result.Email)
+			positions = append(positions, len(results))
+		}
+		results = append(results, result)
+		return nil
+	})
+	if err != nil || len(busy) == 0 {
+		return results, err
+	}
+	fmt.Fprintf(os.Stderr, "note: some mail servers are busy (addresses: %d); checking again in %v\n", len(busy), verify.RetryDelay)
+	if err := verify.Wait(ctx, verify.RetryDelay); err != nil {
+		return results, err
+	}
+	next := 0
+	err = verifier.CheckAll(ctx, busy, workers, func(result verify.Result) error {
+		results[positions[next]] = result
+		next++
+		return nil
+	})
+	return results, err
+}
+
 // completeConfig detects whatever the user did not set, and says when only quick checks can work.
 func completeConfig(ctx context.Context, config verify.Config) verify.Config {
 	if config.Fast || config.Helo != "" {
 		return config
 	}
-	completed := verify.DetectNetwork(ctx).Complete(config)
+	completed := verify.DetectNetwork(ctx, config.Dialer).Complete(config)
 	if completed.Fast {
-		fmt.Fprintln(os.Stderr, "note: this network blocks mail servers (port 25), so mailboxes were not checked")
+		place := "this network blocks"
+		if config.Dialer != nil {
+			place = "your server cannot reach"
+		}
+		fmt.Fprintf(os.Stderr, "note: %s mail servers (port 25), so mailboxes were not checked\n", place)
 	}
 	return completed
 }

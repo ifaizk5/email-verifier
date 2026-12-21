@@ -6,7 +6,7 @@ import (
 )
 
 // RulesVersion changes whenever a rule below changes, so results can be compared over time.
-const RulesVersion = "2"
+const RulesVersion = "3"
 
 // Status is the overall answer for an address.
 type Status string
@@ -21,10 +21,15 @@ const (
 // ReasonConnectionFailed means no mail server for the domain could be reached.
 const ReasonConnectionFailed = "connection_failed"
 
+const reasonTemporary = "temporary_failure"
+
 type verdict struct {
 	status Status
 	reason string
 }
+
+// isBlock reports whether the server refused us rather than the address.
+func (v verdict) isBlock() bool { return v == verdictBlocked || v == verdictIPBlocked }
 
 var (
 	verdictBadSyntax   = verdict{Invalid, "bad_syntax"}
@@ -37,8 +42,10 @@ var (
 	verdictDisposable  = verdict{Risky, "disposable"}
 	verdictAccepted    = verdict{Valid, "mailbox_accepted"}
 	verdictBlocked     = verdict{Unknown, "blocked"}
+	verdictIPBlocked   = verdict{Unknown, "ip_blocked"}
+	verdictNoServer    = verdict{Unknown, "own_server_unavailable"}
 	verdictPaused      = verdict{Unknown, "provider_paused"}
-	verdictTemporary   = verdict{Unknown, "temporary_failure"}
+	verdictTemporary   = verdict{Unknown, reasonTemporary}
 	verdictTimeout     = verdict{Unknown, "timeout"}
 	verdictUnreachable = verdict{Unknown, ReasonConnectionFailed}
 	verdictUnsafe      = verdict{Unknown, "unsafe_mail_server"}
@@ -51,6 +58,7 @@ var (
 var retryable = map[verdict]bool{
 	verdictBlocked: true, verdictPaused: true, verdictTemporary: true,
 	verdictTimeout: true, verdictUnreachable: true, verdictDNSFailure: true,
+	verdictNoServer: true,
 }
 
 // rule matches a refusal by enhanced code prefix or by phrase. An empty provider
@@ -60,6 +68,12 @@ type rule struct {
 	codes     []string
 	phrases   []string
 	verdict   verdict
+}
+
+// ipRule matches a refusal of the IP address we connect from.
+var ipRule = rule{
+	phrases: []string{"spamhaus", "blocklist", "block list", "blacklist", "dnsbl", "client host", "dynamic ip"},
+	verdict: verdictIPBlocked,
 }
 
 // The first match wins. A bare 550 matches nothing, so it never means "invalid".
@@ -74,6 +88,7 @@ var permanentRules = []rule{
 		phrases: []string{"sender address", "sender rejected", "sender verify"},
 		verdict: verdictBlocked,
 	},
+	ipRule,
 	{
 		codes: []string{"5.1.1"},
 		phrases: []string{
@@ -88,7 +103,7 @@ var permanentRules = []rule{
 	{codes: []string{"5.2.2"}, verdict: verdictFull},
 	{
 		codes:   []string{"5.7."},
-		phrases: []string{"spamhaus", "blocklist", "block list", "blacklist", "blocked", "reputation", "dnsbl"},
+		phrases: []string{"blocked", "reputation"},
 		verdict: verdictBlocked,
 	},
 }
@@ -130,11 +145,15 @@ func classifyRefusal(provider string, answer reply) verdict {
 
 // classifySessionRefusal covers a server that refused us before hearing the
 // recipient, so the answer can never be "invalid".
-func classifySessionRefusal(refusal reply) verdict {
-	if refusal.isTemporary() {
+func classifySessionRefusal(provider string, refusal reply) verdict {
+	switch {
+	case refusal.isTemporary():
 		return verdictTemporary
+	case ipRule.matches(provider, refusal):
+		return verdictIPBlocked
+	default:
+		return verdictBlocked
 	}
-	return verdictBlocked
 }
 
 type catchAllState int
@@ -153,7 +172,7 @@ func classifyProbe(provider string, probe *reply) catchAllState {
 		return catchAllYes
 	case isRecipientLimit(*probe):
 		return catchAllUnknown
-	case probe.isPermanent() && classifyRefusal(provider, *probe) != verdictBlocked:
+	case probe.isPermanent() && !classifyRefusal(provider, *probe).isBlock():
 		return catchAllNo
 	default:
 		return catchAllUnknown

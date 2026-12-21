@@ -8,6 +8,8 @@ import (
 	"net"
 	"strings"
 	"time"
+
+	"github.com/ifaizk5/email-verifier/internal/tunnel"
 )
 
 const (
@@ -24,12 +26,14 @@ var (
 
 // Config holds the settings for a Verifier. Helo is required unless Fast is set;
 // Network.Complete can fill it in. An empty Sender uses the null sender, "<>", which
-// is how mail servers send notices that nobody should reply to.
+// is how mail servers send notices that nobody should reply to. Dialer is nil to connect
+// from this computer.
 type Config struct {
 	Helo        string
 	Sender      string
 	PerProvider int
 	Fast        bool
+	Dialer      Dialer
 }
 
 // Flags describe an address without changing its status.
@@ -55,11 +59,15 @@ type Result struct {
 	DurationMS   int64     `json:"duration_ms"`
 }
 
+// IsBusy reports whether the mail server asked to try again later.
+func (r Result) IsBusy() bool { return r.Reason == reasonTemporary }
+
 // Verifier is safe for concurrent use. Reuse one so its caches and limits take effect.
 type Verifier struct {
 	isFast   bool
 	hosts    *mailHostFinder
 	catchAll *ttlCache[bool]
+	probes   *ttlCache[string]
 	lanes    *lanes
 	prober   *prober
 }
@@ -74,6 +82,7 @@ func newVerifier(config Config, resolver Resolver) (*Verifier, error) {
 		isFast:   config.Fast,
 		hosts:    newMailHostFinder(resolver),
 		catchAll: newTTLCache[bool](catchAllLifetime),
+		probes:   newTTLCache[string](catchAllLifetime),
 	}
 	if config.Fast {
 		return v, nil
@@ -90,7 +99,7 @@ func newVerifier(config Config, resolver Resolver) (*Verifier, error) {
 		return nil, errPerProvider
 	}
 	v.lanes = newLanes(config.PerProvider)
-	v.prober = &prober{dial: dialPublic(resolver), helo: helo, sender: sender}
+	v.prober = &prober{dial: dialPublic(resolver, config.Dialer), helo: helo, sender: sender}
 	return v, nil
 }
 
@@ -179,7 +188,7 @@ func (v *Verifier) checkMailbox(ctx context.Context, address Address, hosts []st
 	}
 	mail := envelope{recipient: address.String()}
 	if !isKnown {
-		mail.probe = randomAddress(address.Domain)
+		mail.probe = v.probeFor(address.Domain)
 	}
 	found, err := v.askHosts(ctx, hosts, mail)
 	if err != nil {
@@ -216,7 +225,7 @@ func (v *Verifier) learnCatchAll(provider, domain string, found outcome) {
 
 func (v *Verifier) judge(provider, domain string, found outcome) verdict {
 	if found.refusal != nil {
-		return classifySessionRefusal(*found.refusal)
+		return classifySessionRefusal(provider, *found.refusal)
 	}
 	if !found.recipient.isAccepted() {
 		return classifyRefusal(provider, found.recipient)
@@ -244,6 +253,10 @@ func verdictForError(err error) verdict {
 		return verdictBadSyntax
 	case errors.Is(err, errPaused):
 		return verdictPaused
+	case errors.Is(err, errIPRefused):
+		return verdictIPBlocked
+	case errors.Is(err, tunnel.ErrUnavailable):
+		return verdictNoServer
 	case errors.Is(err, errUnsafeHost):
 		return verdictUnsafe
 	case errors.Is(err, errConnect):
@@ -251,6 +264,17 @@ func verdictForError(err error) verdict {
 	default:
 		return verdictTimeout
 	}
+}
+
+// probeFor reuses the made-up address for a domain. A server that asks strangers to come
+// back later would otherwise treat every retry as a new stranger.
+func (v *Verifier) probeFor(domain string) string {
+	probe, isKnown := v.probes.get(domain)
+	if !isKnown {
+		probe = randomAddress(domain)
+		v.probes.set(domain, probe)
+	}
+	return probe
 }
 
 func randomAddress(domain string) string {

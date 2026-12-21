@@ -30,7 +30,8 @@ export type Summary = {
 export type Session = { summary: Summary; results: Result[] };
 export type Progress = { sessionId: string; results: Result[] };
 export type Entries = { addresses: string[]; duplicates: number; unreadable: string[] };
-export type Network = { canReachMailServers: boolean; helo: string; hasReverseDNS: boolean };
+export type Network = { canReachMailServers: boolean; helo: string; hasReverseDNS: boolean; problem: string };
+export type Waiting = { sessionId: string; count: number; retryAt: string };
 
 export type Settings = {
   theme: Theme;
@@ -42,6 +43,8 @@ export type Settings = {
   sender: string;
   perProvider: number;
   workers: number;
+  server: string;
+  retryBusy: boolean;
 };
 
 export type Info = {

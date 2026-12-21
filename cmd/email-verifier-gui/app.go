@@ -4,10 +4,12 @@ import (
 	"context"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"github.com/ifaizk5/email-verifier/internal/history"
+	"github.com/ifaizk5/email-verifier/internal/tunnel"
 	"github.com/ifaizk5/email-verifier/internal/verify"
 )
 
@@ -16,10 +18,13 @@ type App struct {
 	ctx          context.Context
 	emit         func(event string, payload any)
 	store        *history.Store
+	retryDelay   time.Duration
 	settingsPath string
 
-	detecting sync.Mutex
-	network   *verify.Network
+	detecting  sync.Mutex
+	connection *Connection
+	server     string
+	tunnel     *tunnel.Tunnel
 
 	running sync.WaitGroup
 
@@ -41,7 +46,7 @@ func newApp(folder string) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &App{store: store, settingsPath: settingsPath, settings: settings}, nil
+	return &App{store: store, retryDelay: verify.RetryDelay, settingsPath: settingsPath, settings: settings}, nil
 }
 
 func (a *App) startup(ctx context.Context) {
@@ -53,6 +58,11 @@ func (a *App) startup(ctx context.Context) {
 func (a *App) shutdown(context.Context) {
 	a.Stop()
 	a.running.Wait()
+	// If a detection is still running, closing the program ends its connection too.
+	if a.detecting.TryLock() {
+		defer a.detecting.Unlock()
+		a.closeTunnel()
+	}
 }
 
 // Info is what the window needs once, when it opens.
@@ -66,23 +76,4 @@ type Info struct {
 // Info returns the version and the shared explanations.
 func (a *App) Info() Info {
 	return Info{Version: version, Statuses: verify.Statuses, Reasons: verify.Reasons, Terms: verify.Terms}
-}
-
-// Network reports what this connection allows. It detects once, then reuses the answer.
-func (a *App) Network() verify.Network {
-	a.detecting.Lock()
-	defer a.detecting.Unlock()
-	if a.network == nil {
-		network := verify.DetectNetwork(a.ctx)
-		a.network = &network
-	}
-	return *a.network
-}
-
-// RetryNetwork detects the connection again.
-func (a *App) RetryNetwork() verify.Network {
-	a.detecting.Lock()
-	a.network = nil
-	a.detecting.Unlock()
-	return a.Network()
 }
