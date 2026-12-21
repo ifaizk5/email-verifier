@@ -1,11 +1,29 @@
-# Email Verifier
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/banner-dark.svg">
+    <img src="brand/banner-light.svg" alt="Email Verifier: check addresses without sending an email" width="100%">
+  </picture>
+</h1>
 
 Checks whether an email address can receive mail, without sending an email.
 
+<table>
+<tr>
+<td width="33%" valign="top"><img src="brand/icons/no-email.svg" width="36" height="36" alt=""><br><b>No email sent</b><br>It asks the mail server and stops before any message.</td>
+<td width="33%" valign="top"><img src="brand/icons/explained.svg" width="36" height="36" alt=""><br><b>Results explained</b><br>Every result comes with a plain reason.</td>
+<td width="33%" valign="top"><img src="brand/icons/private.svg" width="36" height="36" alt=""><br><b>Private</b><br>Your lists are not uploaded to an outside checking service.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="brand/icons/bulk.svg" width="36" height="36" alt=""><br><b>Whole lists</b><br>Paste addresses, or open a CSV or TXT file.</td>
+<td width="33%" valign="top"><img src="brand/icons/quick.svg" width="36" height="36" alt=""><br><b>No setup</b><br>It tests your network and picks the right kind of check.</td>
+<td width="33%" valign="top"><img src="brand/icons/export.svg" width="36" height="36" alt=""><br><b>Easy export</b><br>Save results as CSV or JSON, or as TXT in the desktop app.</td>
+</tr>
+</table>
+
 There are two programs, built on the same engine:
 
-- **Command-line tool:** Windows, Linux and macOS
-- **Desktop app:** Windows 10 and 11
+- <img src="brand/icons/terminal.svg" width="20" height="20" alt=""> **Command-line tool:** Windows, Linux and macOS
+- <img src="brand/icons/desktop.svg" width="20" height="20" alt=""> **Desktop app:** Windows 10 and 11
 
 Download either one from the Releases page. Neither needs an installer. The files are not
 code-signed, so Windows or macOS may show a warning the first time you open them.
@@ -49,10 +67,10 @@ email-verifier -helo verify.example.com -from check@example.com person@example.o
 
 | Status | Meaning |
 | --- | --- |
-| `valid` | The mail server accepts this address and rejects a random one |
-| `invalid` | There is clear evidence that the address cannot receive mail |
-| `risky` | The domain accepts every address, or the mailbox is full or disposable |
-| `unknown` | There was no reliable answer; the reason says why |
+| <img src="brand/icons/valid.svg" width="16" height="16" alt=""> `valid` | The mail server accepts this address and rejects a random one |
+| <img src="brand/icons/invalid.svg" width="16" height="16" alt=""> `invalid` | There is clear evidence that the address cannot receive mail |
+| <img src="brand/icons/risky.svg" width="16" height="16" alt=""> `risky` | The domain accepts every address, or the mailbox is full or disposable |
+| <img src="brand/icons/unknown.svg" width="16" height="16" alt=""> `unknown` | There was no reliable answer; the reason says why |
 
 No tool can be certain without sending an email. Some servers accept an address and
 bounce the message later.
@@ -73,6 +91,7 @@ go test ./...
 - `internal/verify`: the engine both programs use, with the shared explanations
 - `internal/report`: CSV, TXT and JSON output
 - `internal/history`: saved checks
+- `brand`: the logo, icons and colors, with a [short guide](brand/README.md)
 - `cmd/email-verifier`: the command-line tool
 - `cmd/email-verifier-gui`: the desktop app, built with Wails, React and TypeScript
 
