@@ -8,8 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
-
 	"github.com/ifaizk5/email-verifier/internal/history"
 	"github.com/ifaizk5/email-verifier/internal/verify"
 )
@@ -99,17 +97,4 @@ func (a *App) SaveSettings(settings Settings) (Settings, error) {
 	}
 	a.settings = settings
 	return settings, nil
-}
-
-// ApplyTheme makes the title bar match the theme shown in the window.
-func (a *App) ApplyTheme(theme string) {
-	switch theme {
-	case "light":
-		runtime.WindowSetLightTheme(a.ctx)
-	case "dark":
-		runtime.WindowSetDarkTheme(a.ctx)
-	default:
-		runtime.WindowSetSystemDefaultTheme(a.ctx)
-	}
-	repaintTitleBar()
 }

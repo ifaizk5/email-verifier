@@ -43,6 +43,7 @@ func run() error {
 		Height:      820,
 		MinWidth:    860,
 		MinHeight:   600,
+		Frameless:   true, // The page draws the title bar, so it always matches the theme.
 		AssetServer: &assetserver.Options{Assets: frontend},
 		OnStartup:   app.startup,
 		OnShutdown:  app.shutdown,

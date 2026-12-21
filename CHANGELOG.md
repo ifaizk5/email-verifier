@@ -3,6 +3,16 @@
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor
 version may change behaviour.
 
+## [0.3.1] - 2026-12-21
+
+### Fixed
+
+- The title bar now has the same color as the rest of the desktop app in both themes. The app draws it itself, because Windows 10 only offers white or black
+
+### Changed
+
+- The button that makes the menu smaller moved to the title bar
+
 ## [0.3.0] - 2026-12-21
 
 ### Added

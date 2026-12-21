@@ -56,7 +56,6 @@ type Backend = {
   Network(): Promise<Network>;
   RetryNetwork(): Promise<Network>;
   Settings(): Promise<Settings>;
-  ApplyTheme(theme: Theme): Promise<void>;
   SaveSettings(settings: Settings): Promise<Settings>;
   Inspect(text: string): Promise<Entries>;
   Check(text: string): Promise<Summary>;
@@ -72,6 +71,13 @@ type Runtime = {
   EventsOn(event: string, handler: (payload: never) => void): () => void;
   ClipboardSetText(text: string): Promise<boolean>;
   BrowserOpenURL(url: string): void;
+  WindowSetSystemDefaultTheme(): void;
+  WindowSetLightTheme(): void;
+  WindowSetDarkTheme(): void;
+  WindowMinimise(): void;
+  WindowToggleMaximise(): void;
+  WindowIsMaximised(): Promise<boolean>;
+  Quit(): void;
 };
 
 declare global {

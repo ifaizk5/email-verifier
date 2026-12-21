@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { backend, type Theme } from "./backend";
+import { desktop, type Theme } from "./backend";
 
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 
-/** Applies the theme to the page and the title bar, and returns the one in effect. */
+/** Applies the theme to the page and the window frame, and returns the one in effect. */
 export function useTheme(theme: Theme) {
   const [isSystemDark, setSystemDark] = useState(systemDark.matches);
   const isDark = theme === "dark" || (theme === "system" && isSystemDark);
@@ -17,7 +17,9 @@ export function useTheme(theme: Theme) {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDark);
     document.documentElement.style.colorScheme = isDark ? "dark" : "light";
-    backend.ApplyTheme(theme);
+    if (theme === "system") desktop.WindowSetSystemDefaultTheme();
+    else if (isDark) desktop.WindowSetDarkTheme();
+    else desktop.WindowSetLightTheme();
   }, [theme, isDark]);
 
   return isDark ? "dark" : "light";

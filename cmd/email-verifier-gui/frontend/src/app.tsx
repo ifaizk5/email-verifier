@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Sidebar } from "@/components/sidebar";
+import { TitleBar } from "@/components/title-bar";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useStore, type Page } from "@/lib/store";
@@ -11,6 +12,7 @@ import { HistoryPage } from "@/pages/history";
 import { SettingsPage } from "@/pages/settings";
 
 const TOOLTIP_DELAY_MS = 300;
+const BELOW_TITLE_BAR_PX = 48;
 
 const PAGES: Record<Page, () => React.ReactNode> = {
   dashboard: DashboardPage,
@@ -27,11 +29,14 @@ export function App() {
   useIgnoredDrops();
   return (
     <TooltipProvider delayDuration={TOOLTIP_DELAY_MS}>
-      <div className="flex h-full">
-        <Sidebar />
-        <main className="min-w-0 flex-1"><CurrentPage /></main>
+      <div className="flex h-full flex-col">
+        <TitleBar />
+        <div className="flex min-h-0 flex-1">
+          <Sidebar />
+          <main className="min-w-0 flex-1"><CurrentPage /></main>
+        </div>
       </div>
-      <Toaster theme={theme} position="top-center" />
+      <Toaster theme={theme} position="top-center" offset={BELOW_TITLE_BAR_PX} />
     </TooltipProvider>
   );
 }

@@ -1,5 +1,5 @@
-import { History, Info, LayoutDashboard, MailCheck, PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from "lucide-react";
-import { Hint, IconButton } from "@/components/hint";
+import { History, Info, LayoutDashboard, MailCheck, Settings, type LucideIcon } from "lucide-react";
+import { Hint } from "@/components/hint";
 import { useStore, type Page } from "@/lib/store";
 import { TIPS } from "@/lib/tips";
 import { cn } from "@/lib/utils";
@@ -13,21 +13,10 @@ const LINKS: { page: Page; label: string; icon: LucideIcon }[] = [
 ];
 
 export function Sidebar() {
-  const { settings, saveSettings } = useStore();
+  const { settings } = useStore();
   const isCollapsed = settings.sidebarCollapsed;
-  const ToggleIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose;
   return (
-    <aside className={cn("flex shrink-0 flex-col gap-4 border-r bg-sidebar p-3 transition-[width] duration-150", isCollapsed ? "w-14" : "w-52")}>
-      <div className="flex h-8 items-center justify-between">
-        {!isCollapsed && <span className="truncate pl-2 font-semibold tracking-tight">Email Verifier</span>}
-        <IconButton
-          label={isCollapsed ? "Expand menu" : "Collapse menu"}
-          hint={isCollapsed ? TIPS.expand : TIPS.collapse}
-          onClick={() => saveSettings({ sidebarCollapsed: !isCollapsed })}
-        >
-          <ToggleIcon />
-        </IconButton>
-      </div>
+    <aside className={cn("shrink-0 border-r bg-sidebar p-3 transition-[width] duration-150", isCollapsed ? "w-14" : "w-52")}>
       <nav aria-label="Main" className="flex flex-col gap-0.5">
         {LINKS.map((link) => <NavLink key={link.page} {...link} isCollapsed={isCollapsed} />)}
       </nav>
