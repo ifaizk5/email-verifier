@@ -1,12 +1,17 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-export function PageHeader({ title, description, children }: { title: ReactNode; description: ReactNode; children?: ReactNode }) {
+type PageHeaderProps = { icon?: ReactNode; title: ReactNode; description: ReactNode; children?: ReactNode };
+
+export function PageHeader({ icon, title, description, children }: PageHeaderProps) {
   return (
     <header className="flex items-start justify-between gap-4">
-      <div className="space-y-1">
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        <p className="text-muted-foreground">{description}</p>
+      <div className="flex items-center gap-4">
+        {icon}
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          <p className="text-muted-foreground">{description}</p>
+        </div>
       </div>
       {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
     </header>

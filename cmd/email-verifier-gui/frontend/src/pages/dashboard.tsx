@@ -2,6 +2,7 @@ import { ArrowRight, Inbox, MailCheck } from "lucide-react";
 import { BreakdownBar } from "@/components/breakdown-bar";
 import { HelpTip } from "@/components/hint";
 import { Card, EmptyState, Page, PageHeader } from "@/components/layout";
+import { Logo } from "@/components/logo";
 import { STATUS_LOOK } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import type { Status, Summary } from "@/lib/backend";
@@ -17,6 +18,7 @@ export function DashboardPage() {
   return (
     <Page>
       <PageHeader
+        icon={<Logo size={48} />}
         title={<>Email Verifier <span className="ml-1 text-sm font-normal text-muted-foreground">{info.version}</span></>}
         description="Find out which email addresses exist, without sending an email."
       >

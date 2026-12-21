@@ -1,5 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { Card, Page, PageHeader } from "@/components/layout";
+import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { desktop } from "@/lib/backend";
 import { useStore } from "@/lib/store";
@@ -16,7 +17,7 @@ export function AboutPage() {
   ];
   return (
     <Page>
-      <PageHeader title="About Email Verifier" description="Checks whether an email address exists by asking its mail server. No email is sent.">
+      <PageHeader icon={<Logo size={48} />} title="About Email Verifier" description="Checks whether an email address exists by asking its mail server. No email is sent.">
         <Button variant="outline" onClick={() => desktop.BrowserOpenURL(REPOSITORY)}>Source on GitHub <ExternalLink /></Button>
       </PageHeader>
       <Card><FactList facts={facts} /></Card>

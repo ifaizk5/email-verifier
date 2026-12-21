@@ -3,7 +3,12 @@
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor
 version may change behaviour.
 
-## [0.3.1] - 2026-12-21
+## [0.4.0] - 2026-12-21
+
+### Added
+
+- A logo and icon, shown in the desktop app, on both Windows programs and in the README
+- Name, version and copyright in the file details of both Windows programs
 
 ### Fixed
 

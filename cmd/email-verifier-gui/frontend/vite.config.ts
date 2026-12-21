@@ -5,5 +5,10 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
+  resolve: {
+    alias: {
+      "@brand": path.resolve(import.meta.dirname, "../../../brand"),
+      "@": path.resolve(import.meta.dirname, "src"),
+    },
+  },
 });

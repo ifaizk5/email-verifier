@@ -16,6 +16,12 @@ if [[ -e $output ]]; then
   exit 1
 fi
 
+# Adds the icon and file details to the Windows programs.
+for program in email-verifier email-verifier-gui; do
+  (cd "cmd/$program" && go run github.com/tc-hib/go-winres@v0.3.3 make --in winres.json --arch amd64 \
+    --product-version "$version" --file-version "$version")
+done
+
 (cd cmd/email-verifier-gui/frontend && npm ci && npm run build)
 mkdir -p "$output"
 

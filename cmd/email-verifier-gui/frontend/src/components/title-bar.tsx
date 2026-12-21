@@ -1,6 +1,7 @@
 import { Copy, Minus, PanelLeftClose, PanelLeftOpen, Square, X } from "lucide-react";
 import { useEffect, useState, type ComponentProps, type CSSProperties } from "react";
 import { Hint, IconButton } from "@/components/hint";
+import { Logo } from "@/components/logo";
 import { desktop } from "@/lib/backend";
 import { useStore } from "@/lib/store";
 import { TIPS } from "@/lib/tips";
@@ -22,6 +23,7 @@ export function TitleBar() {
       className="pointer-events-auto relative z-[60] flex h-9 shrink-0 items-center gap-1.5 border-b bg-sidebar pl-3"
     >
       <MenuToggle />
+      <Logo size={16} />
       <span className="text-xs font-medium">Email Verifier</span>
       <WindowButtons />
     </header>
