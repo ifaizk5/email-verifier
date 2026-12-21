@@ -70,3 +70,7 @@ go test ./...
 
 The code is in three parts: `internal/verify` is the engine, `internal/report` writes
 results, and `cmd/` holds the two programs.
+
+## License
+
+[MIT](LICENSE)

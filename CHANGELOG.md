@@ -3,6 +3,12 @@
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor
 version may change behaviour.
 
+## [Unreleased]
+
+### Added
+
+- MIT license
+
 ## [0.1.0] - 2026-12-21
 
 First release.
