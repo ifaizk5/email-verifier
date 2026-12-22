@@ -1,4 +1,5 @@
 import { LoaderCircle, MailCheck, Plus, RefreshCw } from "lucide-react";
+import { ContinueButton } from "@/components/continue-button";
 import { Hint } from "@/components/hint";
 import { PageHeader } from "@/components/layout";
 import { ListInput, ListSummary } from "@/components/list-input";
@@ -64,6 +65,7 @@ function LiveResults({ session }: { session: Session }) {
   return (
     <>
       <PageHeader title="Results" description={`${MODE_LABELS[session.summary.mode]}. ${isFull ? info.terms.fullCheck : info.terms.quickCheck}`}>
+        <ContinueButton summary={session.summary} />
         <Button variant="ghost" onClick={() => setEditing(true)}>Edit list</Button>
         <Button disabled={run !== null} onClick={startNewList}><Plus /> New list</Button>
       </PageHeader>

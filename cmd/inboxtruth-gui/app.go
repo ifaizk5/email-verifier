@@ -19,7 +19,7 @@ type App struct {
 	ctx          context.Context
 	emit         func(event string, payload any)
 	store        *history.Store
-	retryDelay   time.Duration
+	retryDelays  []time.Duration
 	settingsPath string
 	mail         mailSetup
 
@@ -49,7 +49,7 @@ func newApp(folder string) (*App, error) {
 		return nil, err
 	}
 	return &App{
-		store: store, retryDelay: verify.RetryDelay, settingsPath: settingsPath, settings: settings,
+		store: store, retryDelays: verify.RetryDelays, settingsPath: settingsPath, settings: settings,
 		mail: mailSetup{
 			server: confirm.Gmail,
 			timing: confirm.DefaultTiming,

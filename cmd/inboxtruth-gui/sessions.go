@@ -10,6 +10,7 @@ import (
 
 	"github.com/ifaizk5/inboxtruth/internal/history"
 	"github.com/ifaizk5/inboxtruth/internal/report"
+	"github.com/ifaizk5/inboxtruth/internal/verify"
 )
 
 // Sessions lists saved sessions, newest first.
@@ -42,8 +43,9 @@ func (a *App) DeleteSession(id string) error {
 	return nil
 }
 
-// Export saves the given addresses of a session, in the given order. It returns an
-// empty path if the user closes the dialog.
+// Export saves the given addresses of a session, in the given order. A CSV of a list that had
+// other columns keeps them, in the order of that list. It returns an empty path if the user
+// closes the dialog.
 func (a *App) Export(sessionID string, emails []string, format string) (string, error) {
 	if !slices.Contains(exportFormats, format) {
 		return "", errors.New("unknown export format")
@@ -61,10 +63,22 @@ func (a *App) Export(sessionID string, emails []string, format string) (string, 
 	if err != nil || path == "" {
 		return "", err
 	}
-	if err := report.Save(path, format, session.Select(emails)); err != nil {
+	if err := saveResults(path, format, session, emails); err != nil {
 		return "", fmt.Errorf("the file could not be saved: %w", err)
 	}
 	return path, nil
+}
+
+func saveResults(path, format string, session history.Session, emails []string) error {
+	results := session.Select(emails)
+	if format != "csv" {
+		return report.Save(path, format, results)
+	}
+	table, isTable := verify.ReadTable(session.Source)
+	if !isTable {
+		return report.Save(path, format, results)
+	}
+	return report.SaveTable(path, table, results, len(results) == len(session.Results))
 }
 
 // session prefers the copy in memory, which may be newer than the saved one.

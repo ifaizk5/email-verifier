@@ -52,23 +52,32 @@ func newJSON(output io.Writer) (Writer, error) {
 func NewCSV(output io.Writer) (Writer, error) {
 	table := csv.NewWriter(output)
 	writeRow := func(cells ...string) error {
-		for i := range cells {
-			cells[i] = escapeFormula(cells[i])
-		}
-		if err := table.Write(cells); err != nil {
+		if err := table.Write(escapeAll(cells)); err != nil {
 			return err
 		}
 		table.Flush()
 		return table.Error()
 	}
-	write := func(r verify.Result) error {
-		return writeRow(r.Email, string(r.Status), r.Reason,
-			strconv.FormatBool(r.Flags.Role), strconv.FormatBool(r.Flags.Disposable),
-			r.Suggestion, strconv.FormatBool(r.Retryable), r.Reply, r.CheckedAt.Format(time.RFC3339),
-			verify.Reasons[r.Reason].Detail, r.Provider)
+	write := func(result verify.Result) error { return writeRow(resultCells(result)...) }
+	return write, writeRow(resultColumns...)
+}
+
+var resultColumns = []string{"email", "status", "reason", "role", "disposable",
+	"suggestion", "retryable", "smtp_reply", "checked_at", "explanation", "provider"}
+
+func resultCells(r verify.Result) []string {
+	return []string{r.Email, string(r.Status), r.Reason,
+		strconv.FormatBool(r.Flags.Role), strconv.FormatBool(r.Flags.Disposable),
+		r.Suggestion, strconv.FormatBool(r.Retryable), r.Reply, r.CheckedAt.Format(time.RFC3339),
+		verify.Reasons[r.Reason].Detail, r.Provider}
+}
+
+func escapeAll(cells []string) []string {
+	escaped := make([]string, len(cells))
+	for i, cell := range cells {
+		escaped[i] = escapeFormula(cell)
 	}
-	return write, writeRow("email", "status", "reason", "role", "disposable",
-		"suggestion", "retryable", "smtp_reply", "checked_at", "explanation", "provider")
+	return escaped
 }
 
 // escapeFormula stops a spreadsheet from running a cell such as "=cmd()" as a formula.

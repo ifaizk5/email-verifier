@@ -8,5 +8,16 @@ export async function readFiles(files: File[]): Promise<string[]> {
   if (readable.length < files.length) {
     toast.error("Only CSV and TXT files can be opened", { description: "From Excel, use Save As and choose CSV." });
   }
-  return Promise.all(readable.map((file) => file.text()));
+  return Promise.all(readable.map(async (file) => decode(await file.arrayBuffer())));
+}
+
+/** Follows decode in files.go: UTF-8, Excel's "Unicode text", then its older Western encoding. */
+function decode(content: ArrayBuffer) {
+  const [first, second] = new Uint8Array(content);
+  if (first === 0xff && second === 0xfe) return new TextDecoder("utf-16le").decode(content);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(content);
+  } catch {
+    return new TextDecoder("windows-1252").decode(content);
+  }
 }

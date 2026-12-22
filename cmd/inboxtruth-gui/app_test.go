@@ -102,10 +102,10 @@ func TestHistoryCanBeTurnedOff(t *testing.T) {
 
 func TestBatchSendsEverythingOnce(t *testing.T) {
 	sent := 0
-	b := &batch{send: func(results []verify.Result) { sent += len(results) }}
+	b := &batch{send: func(results []verify.Result, _ time.Duration) { sent += len(results) }}
 	stop := b.flushEvery(time.Millisecond)
 	for range 500 {
-		b.add(verify.Result{})
+		b.add(verify.Result{}, 0)
 	}
 	stop()
 	if sent != 500 {

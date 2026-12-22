@@ -7,8 +7,12 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"golang.org/x/text/encoding/charmap"
+	"golang.org/x/text/encoding/unicode"
+	"golang.org/x/text/transform"
 )
 
 var (
@@ -40,7 +44,22 @@ func readLists(paths []string) ([]string, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s could not be read: %w", filepath.Base(path), err)
 		}
-		texts = append(texts, string(content))
+		text, err := decode(content)
+		if err != nil {
+			return nil, fmt.Errorf("%s could not be read: %w", filepath.Base(path), err)
+		}
+		texts = append(texts, text)
 	}
 	return texts, nil
+}
+
+// decode reads UTF-8, the UTF-16 that Excel calls "Unicode text", and the older Western
+// encoding of Excel's plain CSV. Without it, names such as José would be damaged.
+func decode(content []byte) (string, error) {
+	if utf8.Valid(content) {
+		return strings.TrimPrefix(string(content), "\uFEFF"), nil
+	}
+	decoder := unicode.BOMOverride(charmap.Windows1252.NewDecoder())
+	text, _, err := transform.Bytes(decoder, content)
+	return string(text), err
 }

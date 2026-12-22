@@ -2,15 +2,17 @@ package verify
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"time"
 )
 
 // DefaultWorkers is how many addresses are checked at the same time.
 const DefaultWorkers = 20
 
-// RetryDelay is how long to wait before checking a busy server again. Many servers turn
+// RetryDelays is how long to wait before each new try at a busy server. Many servers turn
 // away strangers for five minutes, to see whether they come back.
-const RetryDelay = 6 * time.Minute
+var RetryDelays = []time.Duration{6 * time.Minute, 15 * time.Minute, time.Hour}
 
 // Wait pauses for delay, or until ctx is cancelled.
 func Wait(ctx context.Context, delay time.Duration) error {
@@ -27,14 +29,16 @@ func Wait(ctx context.Context, delay time.Duration) error {
 type indexedResult struct {
 	index  int
 	result Result
+	left   time.Duration
 }
 
 // CheckAll checks addresses in parallel and calls emit with each result in input order.
-// It stops at the first emit error, or when ctx is cancelled.
+// It stops at the first emit error, or when ctx is cancelled. A cancelled check still emits
+// what was finished out of order, so no answer is lost.
 func (v *Verifier) CheckAll(ctx context.Context, addresses []string, workers int, emit func(Result) error) error {
 	waiting := map[int]Result{}
 	next := 0
-	return v.checkEach(ctx, addresses, workers, func(found indexedResult) error {
+	err := v.checkEach(ctx, addresses, workers, func(found indexedResult) error {
 		waiting[found.index] = found.result
 		for {
 			result, isReady := waiting[next]
@@ -48,11 +52,21 @@ func (v *Verifier) CheckAll(ctx context.Context, addresses []string, workers int
 			}
 		}
 	})
+	if ctx.Err() == nil {
+		return err
+	}
+	for _, index := range slices.Sorted(maps.Keys(waiting)) {
+		if err := emit(waiting[index]); err != nil {
+			return err
+		}
+	}
+	return err
 }
 
 // CheckAsReady is CheckAll without the ordering: a slow address never holds back the others.
-func (v *Verifier) CheckAsReady(ctx context.Context, addresses []string, workers int, emit func(Result) error) error {
-	return v.checkEach(ctx, addresses, workers, func(found indexedResult) error { return emit(found.result) })
+// It also estimates the time left, which is 0 while unknown.
+func (v *Verifier) CheckAsReady(ctx context.Context, addresses []string, workers int, emit func(Result, time.Duration) error) error {
+	return v.checkEach(ctx, addresses, workers, func(found indexedResult) error { return emit(found.result, found.left) })
 }
 
 func (v *Verifier) checkEach(ctx context.Context, addresses []string, workers int, emit func(indexedResult) error) error {
@@ -74,31 +88,4 @@ func (v *Verifier) checkEach(ctx context.Context, addresses []string, workers in
 		}
 	}
 	return nil
-}
-
-func (v *Verifier) startWorkers(ctx context.Context, addresses []string, workers int) <-chan indexedResult {
-	next := make(chan int)
-	ready := make(chan indexedResult)
-	for range workers {
-		go func() {
-			for i := range next {
-				select {
-				case ready <- indexedResult{i, v.Check(ctx, addresses[i])}:
-				case <-ctx.Done():
-					return
-				}
-			}
-		}()
-	}
-	go func() {
-		defer close(next)
-		for i := range addresses {
-			select {
-			case next <- i:
-			case <-ctx.Done():
-				return
-			}
-		}
-	}()
-	return ready
 }

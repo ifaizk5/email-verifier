@@ -4,10 +4,10 @@ import {
   backend, messageOf, onEvent,
   type Entries, type Info, type Mailbox, type Network, type Progress, type Result, type Session, type Settings, type Summary, type Waiting,
 } from "./backend";
-import { addresses } from "./format";
+import { addresses, canContinue } from "./format";
 
 export type Page = "dashboard" | "checker" | "history" | "settings" | "about";
-export type Run = { sessionId: string; done: number; expected: number; latest: string; waiting?: Waiting; isEmailing?: boolean };
+export type Run = { sessionId: string; done: number; expected: number; latest: string; secondsLeft?: number; waiting?: Waiting; isEmailing?: boolean };
 
 const NO_ENTRIES: Entries = { addresses: [], duplicates: 0, unreadable: [] };
 const INSPECT_DELAY_MS = 200;
@@ -31,6 +31,7 @@ type Store = {
   setEditing(isEditing: boolean): void;
   startNewList(): void;
   check(): Promise<void>;
+  continueCheck(summary: Summary): Promise<void>;
   recheck(sessionId: string, emails: string[]): Promise<void>;
   confirmByEmail(sessionId: string, emails: string[]): Promise<void>;
   open(id: string): Promise<void>;
@@ -60,7 +61,8 @@ function merge(session: Session | null, { sessionId, results }: Progress): Sessi
     fresh.delete(result.email);
     return newer ?? result;
   });
-  return { ...session, results: fresh.size > 0 ? [...kept, ...fresh.values()] : kept };
+  const merged = fresh.size > 0 ? [...kept, ...fresh.values()] : kept;
+  return { summary: { ...session.summary, total: merged.length }, results: merged };
 }
 
 /** Tells whether full checks work now. The details are in Settings and next to the list. */
@@ -75,7 +77,7 @@ const withSummary = (session: Session | null, summary: Summary) =>
 
 function announce(summary: Summary, checked: number, expected: number) {
   if (checked < expected) {
-    toast.info(`Stopped after ${addresses(checked)}`, { description: "The results so far are kept." });
+    toast.info(`Stopped after ${addresses(checked)}`, { description: "The results so far are kept." + (canContinue(summary) ? " You can continue later." : "") });
     return;
   }
   toast.success("Check finished", { description: `${addresses(checked)} checked, ${summary.counts.valid ?? 0} valid in this list.` });
@@ -120,11 +122,17 @@ export function StoreProvider({ info, initialSettings, children }: { info: Info;
         // Second checks of busy servers were already counted.
         done: Math.min(current.done + progress.results.length, current.expected),
         latest: (progress.results.at(-1) as Result).email,
+        secondsLeft: progress.secondsLeft,
+        waiting: undefined,
       });
     });
     const stopWaiting = onEvent<Waiting>("waiting", (waiting) => setRun((current) => current && { ...current, waiting }));
+    const stopUnsaved = onEvent<string>("unsaved", (problem) => toast.warning("Progress is not being saved", {
+      id: "unsaved", description: `Keep the app open until the check ends. ${problem}`,
+    }));
     return () => {
       stopStarted();
+      stopUnsaved();
       stopWaiting();
       stopResults();
     };
@@ -165,6 +173,21 @@ export function StoreProvider({ info, initialSettings, children }: { info: Info;
       setRun(null);
     }
   }, [draft, finish]);
+
+  const continueCheck = useCallback(async ({ id, total, expected }: Summary) => {
+    setRun({ sessionId: id, done: total, expected, latest: "" });
+    try {
+      setOpened(await backend.OpenSession(id));
+      goTo("history");
+      const summary = await backend.Continue(id);
+      await finish(summary);
+      announce(summary, summary.total, summary.expected);
+    } catch (error) {
+      toast.error("This check could not continue", { description: messageOf(error) });
+    } finally {
+      setRun(null);
+    }
+  }, [finish]);
 
   const recheck = useCallback(async (sessionId: string, emails: string[]) => {
     setRun({ sessionId, done: 0, expected: emails.length, latest: "" });
@@ -253,7 +276,7 @@ export function StoreProvider({ info, initialSettings, children }: { info: Info;
 
   const store = useMemo<Store>(() => ({
     info, settings, network, mailbox, summaries, page, draft, entries, isEditing, isStarting, live, opened, run,
-    goTo, setDraft, setEditing, check, recheck, confirmByEmail, open, remove, saveSettings, retryNetwork, connectServer,
+    goTo, setDraft, setEditing, check, continueCheck, recheck, confirmByEmail, open, remove, saveSettings, retryNetwork, connectServer,
     connectMailbox, removeMailbox,
     startNewList: () => {
       setDraft("");
@@ -262,7 +285,7 @@ export function StoreProvider({ info, initialSettings, children }: { info: Info;
     },
     close: () => setOpened(null),
   }), [info, settings, network, mailbox, summaries, page, draft, entries, isEditing, isStarting, live, opened, run,
-    check, recheck, confirmByEmail, open, remove, saveSettings, retryNetwork, connectServer, connectMailbox, removeMailbox]);
+    check, continueCheck, recheck, confirmByEmail, open, remove, saveSettings, retryNetwork, connectServer, connectMailbox, removeMailbox]);
 
   return <StoreContext value={store}>{children}</StoreContext>;
 }

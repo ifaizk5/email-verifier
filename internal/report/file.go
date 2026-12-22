@@ -22,11 +22,15 @@ func Save(path, format string, results []verify.Result) error {
 	if !isKnown {
 		return fmt.Errorf("unknown file format %q", format)
 	}
+	return create(path, func(output io.Writer) error { return write(output, results) })
+}
+
+func create(path string, write func(io.Writer) error) error {
 	file, err := os.Create(path)
 	if err != nil {
 		return err
 	}
-	return errors.Join(write(file, results), file.Close())
+	return errors.Join(write(file), file.Close())
 }
 
 func writeCSV(output io.Writer, results []verify.Result) error {

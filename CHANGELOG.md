@@ -3,6 +3,26 @@
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor
 version may change behaviour.
 
+## [Unreleased]
+
+### Added
+
+- The desktop app saves progress while it checks. After a crash, a power cut or **Stop**, press **Continue** to check only the addresses that are left
+- A CSV export keeps the rows and columns of your own file and adds the results next to them. For such lists, the result columns now start with `result_`
+- The progress bar shows an estimate of the time left
+
+### Changed
+
+- One slow or busy mail provider no longer holds up the others. The number of connections to each provider stays the same
+- The desktop app checks busy mail servers again up to three times, after 6 minutes, 15 minutes and an hour. **Finish now** ends the wait
+- History now also keeps the list you gave, including any names or other columns in it
+
+### Fixed
+
+- Accented letters in files saved with Excel's plain CSV format are read correctly
+- Several addresses inside one quoted cell are read correctly
+- Stopping the command-line tool with Ctrl+C no longer drops answers that arrived out of order
+
 ## [0.7.0] - 2026-12-22
 
 ### Changed

@@ -62,6 +62,9 @@ type Result struct {
 // IsBusy reports whether the mail server asked to try again later.
 func (r Result) IsBusy() bool { return r.Reason == reasonTemporary }
 
+// CanRetrySoon also includes addresses skipped while their provider was given a pause.
+func (r Result) CanRetrySoon() bool { return r.IsBusy() || r.Reason == verdictPaused.reason }
+
 // Verifier is safe for concurrent use. Reuse one so its caches and limits take effect.
 type Verifier struct {
 	isFast   bool

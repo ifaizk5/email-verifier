@@ -1,5 +1,6 @@
 import { ArrowLeft, History, Trash2 } from "lucide-react";
 import { BreakdownBar } from "@/components/breakdown-bar";
+import { ContinueButton } from "@/components/continue-button";
 import { ExportButton } from "@/components/export-button";
 import { IconButton } from "@/components/hint";
 import { Card, EmptyState, Page, PageHeader } from "@/components/layout";
@@ -11,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { Session, Summary } from "@/lib/backend";
 import { exportSession } from "@/lib/export";
-import { MODE_LABELS, STATUSES, STATUS_LABELS, addresses, formatDate, formatNumber } from "@/lib/format";
+import { MODE_LABELS, STATUSES, STATUS_LABELS, addresses, describeProgress, formatDate, formatNumber } from "@/lib/format";
 import { useStore } from "@/lib/store";
 
 export function HistoryPage() {
@@ -36,9 +37,6 @@ export function HistoryPage() {
   );
 }
 
-const describe = ({ total, expected }: Summary) =>
-  total < expected ? `${formatNumber(total)} of ${addresses(expected)}, stopped early` : addresses(total);
-
 function SessionItem({ summary }: { summary: Summary }) {
   const { open, run } = useStore();
   const breakdown = STATUSES.filter((status) => summary.counts[status])
@@ -47,11 +45,12 @@ function SessionItem({ summary }: { summary: Summary }) {
   return (
     <li className="flex items-center gap-6 px-5 py-4">
       <div className="min-w-0 flex-1 space-y-2">
-        <p><span className="font-medium">{formatDate(summary.startedAt)}</span> <span className="text-muted-foreground">· {describe(summary)} · {MODE_LABELS[summary.mode]}</span></p>
+        <p><span className="font-medium">{formatDate(summary.startedAt)}</span> <span className="text-muted-foreground">· {describeProgress(summary)} · {MODE_LABELS[summary.mode]}</span></p>
         <BreakdownBar counts={summary.counts} total={summary.total} />
         <p className="text-xs text-muted-foreground">{breakdown}</p>
       </div>
       <div className="flex items-center gap-2">
+        <ContinueButton summary={summary} />
         <Button variant="outline" onClick={() => open(summary.id)}>Open</Button>
         <ExportButton hint="Save every address from this check" isDisabled={false} onExport={(format) => exportSession(summary.id, format)} />
         <DeleteButton summary={summary} isDisabled={run?.sessionId === summary.id} />
@@ -88,7 +87,8 @@ function OpenedSession({ session }: { session: Session }) {
   const { summary } = session;
   return (
     <div className="flex h-full flex-col gap-5 px-8 py-7">
-      <PageHeader title={formatDate(summary.startedAt)} description={`${describe(summary)} · ${MODE_LABELS[summary.mode]}`}>
+      <PageHeader title={formatDate(summary.startedAt)} description={`${describeProgress(summary)} · ${MODE_LABELS[summary.mode]}`}>
+        <ContinueButton summary={summary} />
         <Button variant="outline" onClick={close}><ArrowLeft /> All checks</Button>
       </PageHeader>
       <ResultsView key={summary.id} session={session} />

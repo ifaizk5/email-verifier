@@ -49,3 +49,16 @@ func TestPageHasNoFileInput(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestDecodeKeepsAccents(t *testing.T) {
+	for name, content := range map[string]string{
+		"utf-8":        "José",
+		"utf-8 mark":   "\uFEFFJosé",
+		"windows-1252": "Jos\xe9",
+		"utf-16":       "\xff\xfeJ\x00o\x00s\x00\xe9\x00",
+	} {
+		if text, err := decode([]byte(content)); err != nil || text != "José" {
+			t.Errorf("%s: got %q, %v", name, text, err)
+		}
+	}
+}

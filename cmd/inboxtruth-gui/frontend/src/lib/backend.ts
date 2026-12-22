@@ -23,12 +23,13 @@ export type Summary = {
   startedAt: string;
   mode: Mode;
   expected: number;
+  hasSource: boolean;
   total: number;
   counts: Partial<Record<Status, number>>;
 };
 
 export type Session = { summary: Summary; results: Result[] };
-export type Progress = { sessionId: string; results: Result[] };
+export type Progress = { sessionId: string; results: Result[]; secondsLeft: number };
 export type Entries = { addresses: string[]; duplicates: number; unreadable: string[] };
 export type Network = { canReachMailServers: boolean; helo: string; hasReverseDNS: boolean; problem: string };
 export type Waiting = { sessionId: string; count: number; retryAt: string };
@@ -66,6 +67,7 @@ type Backend = {
   ChooseFiles(): Promise<string[]>;
   Inspect(text: string): Promise<Entries>;
   Check(text: string): Promise<Summary>;
+  Continue(sessionId: string): Promise<Summary>;
   Recheck(sessionId: string, emails: string[]): Promise<Summary>;
   Confirm(sessionId: string, emails: string[]): Promise<Summary>;
   Mailbox(): Promise<Mailbox>;

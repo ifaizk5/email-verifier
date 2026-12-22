@@ -30,11 +30,8 @@ func ReadUnique(input io.Reader) (Entries, error) {
 	entries := Entries{Addresses: []string{}, Unreadable: []string{}}
 	seen := map[string]bool{}
 	for _, text := range found {
-		address, parseErr := ParseAddress(text)
-		if parseErr == nil {
-			text = address.String()
-		}
-		key := strings.ToLower(text)
+		text, parseErr := normalize(text)
+		key := Key(text)
 		if seen[key] {
 			entries.Duplicates++
 			continue
@@ -46,6 +43,15 @@ func ReadUnique(input io.Reader) (Entries, error) {
 		}
 	}
 	return entries, err
+}
+
+// normalize returns the form that results use. Text that is not an address stays as it is.
+func normalize(text string) (string, error) {
+	address, err := ParseAddress(text)
+	if err != nil {
+		return text, err
+	}
+	return address.String(), nil
 }
 
 // ReadAddresses finds addresses in a plain list, a CSV file or text copied from an
@@ -112,6 +118,10 @@ func unquote(cell string) string {
 	cell = strings.TrimSpace(cell)
 	if len(cell) > 1 && cell[0] == '"' && cell[len(cell)-1] == '"' {
 		return strings.TrimSpace(cell[1 : len(cell)-1])
+	}
+	// A quoted cell that holds a comma, such as "a@example.com, b@example.com", arrives in pieces.
+	if strings.Count(cell, `"`) == 1 {
+		return strings.TrimSpace(strings.Trim(cell, `"`))
 	}
 	return cell
 }

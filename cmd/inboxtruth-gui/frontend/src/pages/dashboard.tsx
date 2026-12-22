@@ -1,12 +1,13 @@
 import { ArrowRight, Inbox, MailCheck } from "lucide-react";
 import { BreakdownBar } from "@/components/breakdown-bar";
+import { ContinueButton } from "@/components/continue-button";
 import { HelpTip } from "@/components/hint";
 import { Card, EmptyState, Page, PageHeader } from "@/components/layout";
 import { Logo } from "@/components/logo";
 import { STATUS_LOOK } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import type { Status, Summary } from "@/lib/backend";
-import { MODE_LABELS, STATUSES, STATUS_LABELS, addresses, formatDate, formatNumber } from "@/lib/format";
+import { MODE_LABELS, STATUSES, STATUS_LABELS, describeProgress, formatDate, formatNumber } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { TIPS } from "@/lib/tips";
 import { cn } from "@/lib/utils";
@@ -72,9 +73,10 @@ function LatestCheck({ summary }: { summary?: Summary }) {
     <Card title="Latest check">
       <div className="flex items-center gap-6 px-5 py-4">
         <div className="min-w-0 flex-1 space-y-2.5">
-          <p><span className="font-medium">{addresses(summary.total)}</span> <span className="text-muted-foreground">· {formatDate(summary.startedAt)} · {MODE_LABELS[summary.mode]}</span></p>
+          <p><span className="font-medium">{describeProgress(summary)}</span> <span className="text-muted-foreground">· {formatDate(summary.startedAt)} · {MODE_LABELS[summary.mode]}</span></p>
           <BreakdownBar counts={summary.counts} total={summary.total} />
         </div>
+        <ContinueButton summary={summary} />
         <Button variant="outline" onClick={() => open(summary.id)}>View results <ArrowRight /></Button>
       </div>
     </Card>

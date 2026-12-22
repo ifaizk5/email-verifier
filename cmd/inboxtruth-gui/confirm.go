@@ -100,11 +100,10 @@ func (a *App) Confirm(sessionID string, emails []string) (history.Summary, error
 	if err != nil {
 		return history.Summary{}, err
 	}
-	isKept := a.store.Has(sessionID)
 	problem := confirm.Run(ctx, sender, chosen, func(result verify.Result) {
-		a.publish(session, []verify.Result{result})
+		a.publish(session, []verify.Result{result}, 0)
 	})
-	summary, err := a.finish(session, isKept && a.store.Has(sessionID))
+	summary, err := a.finish(session)
 	if errors.Is(problem, context.Canceled) {
 		problem = errors.New("stopped before every answer arrived. Emails that were already sent cannot be taken back")
 	}

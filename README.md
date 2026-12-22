@@ -44,9 +44,15 @@ installer. The files are not code-signed, so Windows or macOS may show a warning
 
 **Desktop app:** paste addresses or drop in a CSV or TXT file, then click **Check Emails**. Filter,
 copy or export the results, or recheck the unknown ones. Point at any result or `?` to see what it
-means. Finished checks are saved in History on your computer. You can delete them, or turn this off
-in Settings. Its files are in `%AppData%\InboxTruth`. If you used it as Email Verifier, your history
+means. Checks are saved in History on your computer, with the list you gave and any names or other
+columns in it. You can delete them, or turn this off in Settings. Its files are in `%AppData%\InboxTruth`. If you used it as Email Verifier, your history
 and settings move there the first time you open InboxTruth.
+
+**Big lists:** progress is saved as it goes. If the app or computer stops, open InboxTruth again and
+press **Continue** to check only what is left. The progress bar estimates the time left from the
+mail providers in your list. A CSV export keeps every row and column of a list that had other
+columns, and adds the results in columns that start with `result_`. This works for lists saved with
+v0.8.0 or later while History is on.
 
 **Command line:**
 
@@ -89,8 +95,9 @@ Nothing has to be installed on the server, and its name and IP address are detec
 server cannot be used, the check stops instead of using your own connection. Domain lookups still
 happen on your computer. If your key has a passphrase, unlock it first with `ssh-add`.
 
-Some mail servers ask strangers to come back in a few minutes. The desktop app waits and checks
-those addresses again by itself. On the command line, add `-retry`.
+Some mail servers ask strangers to come back in a few minutes. The desktop app checks those
+addresses again after 6 minutes, then 15 minutes, then an hour, and you can end the wait at any
+time. On the command line, add `-retry` for one more try after 6 minutes.
 
 ### Confirm by email
 

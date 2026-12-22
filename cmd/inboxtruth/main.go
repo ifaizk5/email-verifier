@@ -129,7 +129,8 @@ func checkAll(ctx context.Context, verifier *verify.Verifier, addresses []string
 	return err
 }
 
-// checkTwice gives busy servers a second chance. If the user stops it, the results so far are returned.
+// checkTwice gives busy servers a second chance. The desktop app tries more often, but a script
+// should not have to wait that long. If the user stops it, the results so far are returned.
 func checkTwice(ctx context.Context, verifier *verify.Verifier, addresses []string, workers int) ([]verify.Result, error) {
 	var results []verify.Result
 	var busy []string
@@ -145,8 +146,9 @@ func checkTwice(ctx context.Context, verifier *verify.Verifier, addresses []stri
 	if err != nil || len(busy) == 0 {
 		return results, err
 	}
-	fmt.Fprintf(os.Stderr, "note: some mail servers are busy (addresses: %d); checking again in %v\n", len(busy), verify.RetryDelay)
-	if err := verify.Wait(ctx, verify.RetryDelay); err != nil {
+	delay := verify.RetryDelays[0]
+	fmt.Fprintf(os.Stderr, "note: some mail servers are busy (addresses: %d); checking again in %v\n", len(busy), delay)
+	if err := verify.Wait(ctx, delay); err != nil {
 		return results, err
 	}
 	next := 0

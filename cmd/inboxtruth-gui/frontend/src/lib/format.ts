@@ -1,4 +1,4 @@
-import type { ExportFormat, Mode, Result, Status } from "./backend";
+import type { ExportFormat, Mode, Result, Status, Summary } from "./backend";
 
 export const STATUSES: Status[] = ["valid", "invalid", "risky", "unknown"];
 
@@ -27,3 +27,20 @@ export function countOf(count: number, one: string, many: string) {
 }
 
 export const addresses = (count: number) => countOf(count, "address", "addresses");
+
+export const isUnfinished = ({ total, expected }: Summary) => total < expected;
+
+/** Checks saved by older versions did not keep their list, so they cannot continue. */
+export const canContinue = (summary: Summary) => summary.hasSource && isUnfinished(summary);
+
+export const describeProgress = (summary: Summary) =>
+  isUnfinished(summary) ? `${formatNumber(summary.total)} of ${addresses(summary.expected)}, not finished` : addresses(summary.total);
+
+const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+
+export function formatTimeLeft(seconds: number) {
+  if (seconds < MINUTE) return "less than a minute left";
+  if (seconds < HOUR) return `about ${Math.round(seconds / MINUTE)} min left`;
+  return `about ${(seconds / HOUR).toFixed(1)} hours left`;
+}

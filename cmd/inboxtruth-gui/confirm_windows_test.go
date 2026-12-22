@@ -32,7 +32,7 @@ func newMailApp(t *testing.T) (*App, *fakegmail.Server, string) {
 	app := newTestApp(t)
 	app.mail.server = confirm.Server{SMTP: gmail.SMTP, IMAP: gmail.IMAP, TLS: trusted}
 	app.mail.timing = confirm.Timing{Poll: 5 * time.Millisecond, ProbeWait: time.Second, MinWait: 50 * time.Millisecond}
-	session := history.NewSession("full", 2)
+	session := history.NewSession("full", "", 2)
 	session.Put(
 		verify.Result{Email: "a@example.com", Status: verify.Unknown, Reason: "ip_blocked", Provider: "Zoho"},
 		verify.Result{Email: "b@example.com", Status: verify.Invalid, Reason: "mailbox_not_found", Provider: "Zoho"},

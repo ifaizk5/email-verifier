@@ -340,7 +340,7 @@ func TestCheckAsReadyDoesNotWaitForSlowAddress(t *testing.T) {
 	resolver := &fakeResolver{mxErr: &net.DNSError{IsNotFound: true}, ips: []netip.Addr{netip.MustParseAddr("8.8.8.8")}}
 	verifier := newTestVerifier(t, resolver, dial)
 	var got []string
-	err := verifier.CheckAsReady(context.Background(), []string{"a@slow.com", "b@quick.com"}, 2, func(result Result) error {
+	err := verifier.CheckAsReady(context.Background(), []string{"a@slow.com", "b@quick.com"}, 2, func(result Result, _ time.Duration) error {
 		if len(got) == 0 {
 			close(release)
 		}
