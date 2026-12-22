@@ -6,7 +6,7 @@ import (
 )
 
 // RulesVersion changes whenever a rule below changes, so results can be compared over time.
-const RulesVersion = "3"
+const RulesVersion = "4"
 
 // Status is the overall answer for an address.
 type Status string
@@ -72,7 +72,10 @@ type rule struct {
 
 // ipRule matches a refusal of the IP address we connect from.
 var ipRule = rule{
-	phrases: []string{"spamhaus", "blocklist", "block list", "blacklist", "dnsbl", "client host", "dynamic ip"},
+	phrases: []string{
+		"spamhaus", "blocklist", "block list", "blacklist", "dnsbl", "client host", "dynamic ip",
+		"sender ip", "reverse dns",
+	},
 	verdict: verdictIPBlocked,
 }
 

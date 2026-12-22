@@ -50,6 +50,18 @@ func TestReplies(t *testing.T) {
 			server: &fakeServer{recipient: "550 5.7.1 We generally do not accept email from dynamic IP's."},
 			want:   verdictIPBlocked,
 		},
+		"blocked by Trend Micro": {
+			server: &fakeServer{recipient: "550 5.7.1 <person@example.com>: Recipient address rejected: Mail from <192.0.2.1> was refused due to the sender IP found in ERS-DUL."},
+			want:   verdictIPBlocked,
+		},
+		"no reverse DNS": {
+			server: &fakeServer{recipient: "550 Reverse DNS lookup failed for 192.0.2.1"},
+			want:   verdictIPBlocked,
+		},
+		"probe refused for our IP": {
+			server: &fakeServer{probe: "550 Reverse DNS lookup failed for 192.0.2.1"},
+			want:   verdictUnverified,
+		},
 		"IP refused at once": {server: &fakeServer{banner: "554 listed on a blocklist"}, want: verdictIPBlocked},
 		"our sender refused": {server: &fakeServer{recipient: "550 Sender address rejected: user unknown"}, want: verdictBlocked},
 		"greylisted":         {server: &fakeServer{recipient: "451 4.7.1 try later"}, want: verdictTemporary},

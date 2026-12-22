@@ -112,6 +112,8 @@ go test ./...
 - `brand`: the logo, icons and colors, with a [short guide](brand/README.md)
 - `cmd/email-verifier`: the command-line tool
 - `cmd/email-verifier-gui`: the desktop app, built with Wails, React and TypeScript
+- `cmd/accuracy`: compares saved results with a list of addresses whose real state you know. Run
+  `go run ./cmd/accuracy labels.csv results.csv`
 
 ## License
 

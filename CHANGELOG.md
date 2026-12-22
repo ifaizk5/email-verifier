@@ -3,6 +3,21 @@
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor
 version may change behaviour.
 
+## [0.5.1] - 2026-12-22
+
+### Added
+
+- `cmd/accuracy` compares saved results with a list of addresses whose real state you know
+
+### Fixed
+
+- An address could be reported as `valid` when the server refused the made-up test address only because of your internet address. It is now `risky`
+- Refusals that mention the sender IP or a failed reverse DNS lookup now use `ip_blocked`
+
+### Changed
+
+- The rules version is 4
+
 ## [0.5.0] - 2026-12-21
 
 ### Added
