@@ -54,6 +54,7 @@ function SessionList({ summaries }: { summaries: Summary[] }) {
         <Hint text={TIPS.selectChecks}>
           <label className="flex items-center gap-3 text-muted-foreground">
             <Checkbox
+              aria-label="Select all checks"
               checked={selected.length > 0 && !isAll ? "indeterminate" : isAll}
               disabled={available.length === 0}
               onCheckedChange={() => setTicked(isAll ? [] : available.map(({ id }) => id))}
