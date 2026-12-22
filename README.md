@@ -142,11 +142,11 @@ Windows, use Git Bash and a folder with a short path, because npm creates long f
 
 ```sh
 go test ./...
-./build.sh v0.7.0
+./build.sh v0.8.0
 ```
 
 GitHub Actions runs the same tests and build for every change. To publish a release, give its version
-a section in `CHANGELOG.md`, then push a tag such as `v0.7.0`.
+a section in `CHANGELOG.md`, then push a tag such as `v0.8.0`.
 
 - `internal/verify`: the engine both programs use, with the shared explanations
 - `internal/tunnel`: checks through your own server, over SSH
