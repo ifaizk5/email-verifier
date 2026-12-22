@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ifaizk5/email-verifier/internal/verify"
+	"github.com/ifaizk5/inboxtruth/internal/verify"
 )
 
 // Writer writes one result.

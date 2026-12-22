@@ -43,13 +43,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: cmd/email-verifier-gui/frontend/package-lock.json
+          cache-dependency-path: cmd/inboxtruth-gui/frontend/package-lock.json
       - run: ./build.sh "$VERSION"
       - name: Check the built version
         run: |
-          program="dist/$VERSION/email-verifier-cli_${VERSION}_linux_amd64"
+          program="dist/$VERSION/inboxtruth-cli_${VERSION}_linux_amd64"
           chmod +x "$program"
-          "$program" -version | tee /dev/stderr | grep -qF "email-verifier $VERSION "
+          "$program" -version | tee /dev/stderr | grep -qF "inboxtruth $VERSION "
       - uses: actions/upload-artifact@v7
         with:
           name: programs

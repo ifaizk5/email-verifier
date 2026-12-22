@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ifaizk5/email-verifier/internal/history"
-	"github.com/ifaizk5/email-verifier/internal/tunnel"
-	"github.com/ifaizk5/email-verifier/internal/verify"
+	"github.com/ifaizk5/inboxtruth/internal/history"
+	"github.com/ifaizk5/inboxtruth/internal/tunnel"
+	"github.com/ifaizk5/inboxtruth/internal/verify"
 )
 
 const (

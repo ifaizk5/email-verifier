@@ -1,4 +1,4 @@
-// Command email-verifier-gui is the desktop app for checking email addresses.
+// Command inboxtruth-gui is the desktop app for checking email addresses.
 package main
 
 import (
@@ -32,13 +32,13 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	folder := filepath.Join(configFolder, "EmailVerifier")
+	folder := dataFolder(configFolder)
 	app, err := newApp(folder)
 	if err != nil {
 		return err
 	}
 	return wails.Run(&options.App{
-		Title:       "Email Verifier",
+		Title:       "InboxTruth",
 		Width:       1240,
 		Height:      820,
 		MinWidth:    860,

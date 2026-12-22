@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/ifaizk5/email-verifier/internal/confirm"
-	"github.com/ifaizk5/email-verifier/internal/history"
-	"github.com/ifaizk5/email-verifier/internal/secret"
-	"github.com/ifaizk5/email-verifier/internal/verify"
+	"github.com/ifaizk5/inboxtruth/internal/confirm"
+	"github.com/ifaizk5/inboxtruth/internal/history"
+	"github.com/ifaizk5/inboxtruth/internal/secret"
+	"github.com/ifaizk5/inboxtruth/internal/verify"
 )
 
 var errNoMailbox = errors.New("connect a Gmail mailbox in Settings first")

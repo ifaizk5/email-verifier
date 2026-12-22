@@ -13,8 +13,8 @@
         },
         "info": {
           "0409": {
-            "FileDescription": "Email Verifier command-line tool",
-            "ProductName": "Email Verifier",
+            "FileDescription": "InboxTruth command-line tool",
+            "ProductName": "InboxTruth",
             "LegalCopyright": "Copyright (c) 2026 ifaizk5"
           }
         }

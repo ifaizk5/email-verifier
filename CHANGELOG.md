@@ -3,6 +3,14 @@
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor
 version may change behaviour.
 
+## [Unreleased]
+
+### Changed
+
+- **Email Verifier is now InboxTruth.** The checks and results are the same
+- The command is now `inboxtruth`, and the downloads are named `inboxtruth-cli` and `inboxtruth-gui`. Scripts that use the old names need updating
+- The desktop app moves your history, settings and connected mailbox to `%AppData%\InboxTruth` the first time it opens. Close older copies first; they will no longer show that history
+
 ## [0.6.1] - 2026-12-22
 
 ### Fixed

@@ -17,24 +17,24 @@ if [[ -e $output ]]; then
 fi
 
 # Adds the icon and file details to the Windows programs.
-for program in email-verifier email-verifier-gui; do
+for program in inboxtruth inboxtruth-gui; do
   (cd "cmd/$program" && go run github.com/tc-hib/go-winres@v0.3.3 make --in winres.json --arch amd64 \
     --product-version "$version" --file-version "$version")
 done
 
-(cd cmd/email-verifier-gui/frontend && npm ci && npm run build)
+(cd cmd/inboxtruth-gui/frontend && npm ci && npm run build)
 mkdir -p "$output"
 
 for target in windows/amd64 linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
   os="${target%/*}" arch="${target#*/}" extension=""
   [[ $os == windows ]] && extension=".exe"
   CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "$flags" \
-    -o "$output/email-verifier-cli_${version}_${os}_${arch}${extension}" ./cmd/email-verifier
+    -o "$output/inboxtruth-cli_${version}_${os}_${arch}${extension}" ./cmd/inboxtruth
 done
 
 # The desktop app needs each system's own web view, so only Windows can be built from here.
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -tags desktop,production \
   -ldflags "$flags -H windowsgui" \
-  -o "$output/email-verifier-gui_${version}_windows_amd64.exe" ./cmd/email-verifier-gui
+  -o "$output/inboxtruth-gui_${version}_windows_amd64.exe" ./cmd/inboxtruth-gui
 
 (cd "$output" && sha256sum -- * > SHA256SUMS)

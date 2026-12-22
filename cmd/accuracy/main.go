@@ -10,7 +10,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/ifaizk5/email-verifier/internal/verify"
+	"github.com/ifaizk5/inboxtruth/internal/verify"
 )
 
 // Targets from the PRD, in percent.
@@ -23,7 +23,7 @@ const (
 func main() {
 	if len(os.Args) != 3 {
 		fmt.Fprintln(os.Stderr, "Usage: accuracy labels.csv results.csv\n"+
-			"labels.csv needs the columns email and exists (yes or no); results.csv comes from email-verifier -format csv")
+			"labels.csv needs the columns email and exists (yes or no); results.csv comes from inboxtruth -format csv")
 		os.Exit(2)
 	}
 	if err := run(os.Args[1], os.Args[2], os.Stdout); err != nil {

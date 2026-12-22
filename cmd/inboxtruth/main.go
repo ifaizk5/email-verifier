@@ -1,4 +1,4 @@
-// Command email-verifier checks email addresses without sending any email.
+// Command inboxtruth checks email addresses without sending any email.
 package main
 
 import (
@@ -10,9 +10,9 @@ import (
 	"os"
 	"os/signal"
 
-	"github.com/ifaizk5/email-verifier/internal/report"
-	"github.com/ifaizk5/email-verifier/internal/tunnel"
-	"github.com/ifaizk5/email-verifier/internal/verify"
+	"github.com/ifaizk5/inboxtruth/internal/report"
+	"github.com/ifaizk5/inboxtruth/internal/tunnel"
+	"github.com/ifaizk5/inboxtruth/internal/verify"
 )
 
 const (
@@ -43,7 +43,7 @@ func main() {
 		os.Exit(exitUsage)
 	}
 	if opts.showVersion {
-		fmt.Printf("email-verifier %s (rules %s)\n", version, verify.RulesVersion)
+		fmt.Printf("inboxtruth %s (rules %s)\n", version, verify.RulesVersion)
 		return
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -56,7 +56,7 @@ func main() {
 
 func parseOptions(args []string) (options, error) {
 	var opts options
-	flags := flag.NewFlagSet("email-verifier", flag.ContinueOnError)
+	flags := flag.NewFlagSet("inboxtruth", flag.ContinueOnError)
 	flags.StringVar(&opts.config.Helo, "helo", "", "this computer's hostname (default: detected)")
 	flags.StringVar(&opts.config.Sender, "from", "", "a mailbox to use as the sender (default: none needed)")
 	flags.BoolVar(&opts.config.Fast, "fast", false, "check syntax and DNS only; works without port 25")
@@ -68,7 +68,7 @@ func parseOptions(args []string) (options, error) {
 	flags.StringVar(&opts.inputPath, "file", "", "read one address per line from a file, or - for standard input")
 	flags.BoolVar(&opts.showVersion, "version", false, "print the version")
 	flags.Usage = func() {
-		fmt.Fprintln(flags.Output(), "Usage: email-verifier [options] address...")
+		fmt.Fprintln(flags.Output(), "Usage: inboxtruth [options] address...")
 		flags.PrintDefaults()
 	}
 	err := flags.Parse(args)

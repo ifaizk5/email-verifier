@@ -7,7 +7,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/ifaizk5/email-verifier/internal/verify"
+	"github.com/ifaizk5/inboxtruth/internal/verify"
 )
 
 var fileWriters = map[string]func(io.Writer, []verify.Result) error{

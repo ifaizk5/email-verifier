@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ifaizk5/email-verifier/internal/confirm/fakegmail"
-	"github.com/ifaizk5/email-verifier/internal/verify"
+	"github.com/ifaizk5/inboxtruth/internal/confirm/fakegmail"
+	"github.com/ifaizk5/inboxtruth/internal/verify"
 )
 
 const noSuchUser = "550-5.1.1 The email account that you tried to reach does not exist.\n 550 5.1.1 Please try again"

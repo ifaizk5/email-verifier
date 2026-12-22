@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ifaizk5/email-verifier/internal/verify"
+	"github.com/ifaizk5/inboxtruth/internal/verify"
 )
 
 func render(t *testing.T, format string, result verify.Result) string {

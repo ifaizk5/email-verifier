@@ -1,4 +1,4 @@
-module github.com/ifaizk5/email-verifier
+module github.com/ifaizk5/inboxtruth
 
 go 1.27.5
 

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ifaizk5/email-verifier/internal/verify"
+	"github.com/ifaizk5/inboxtruth/internal/verify"
 )
 
 // A lost connection must not end a wait that may take many minutes.

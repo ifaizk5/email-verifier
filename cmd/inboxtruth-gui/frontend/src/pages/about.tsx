@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { desktop } from "@/lib/backend";
 import { useStore } from "@/lib/store";
 
-const REPOSITORY = "https://github.com/ifaizk5/email-verifier";
+const REPOSITORY = "https://github.com/ifaizk5/inboxtruth";
 const TERMS = [["smtp", "SMTP"], ["dns", "DNS"], ["mx", "MX record"], ["tls", "TLS"], ["port25", "Port 25"]];
 
 export function AboutPage() {
@@ -17,7 +17,7 @@ export function AboutPage() {
   ];
   return (
     <Page>
-      <PageHeader icon={<Logo size={48} />} title="About Email Verifier" description="Checks whether an email address exists by asking its mail server. Checks never send an email.">
+      <PageHeader icon={<Logo size={48} />} title="About InboxTruth" description="Checks whether an email address exists by asking its mail server. Checks never send an email.">
         <Button variant="outline" onClick={() => desktop.BrowserOpenURL(REPOSITORY)}>Source on GitHub <ExternalLink /></Button>
       </PageHeader>
       <Card><FactList facts={facts} /></Card>

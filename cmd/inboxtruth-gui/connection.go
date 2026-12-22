@@ -3,8 +3,8 @@ package main
 import (
 	"errors"
 
-	"github.com/ifaizk5/email-verifier/internal/tunnel"
-	"github.com/ifaizk5/email-verifier/internal/verify"
+	"github.com/ifaizk5/inboxtruth/internal/tunnel"
+	"github.com/ifaizk5/inboxtruth/internal/verify"
 )
 
 // Connection is what full checks connect with. Problem says why the user's server failed.

@@ -1,5 +1,5 @@
 {
-  "name": "email-verifier-gui",
+  "name": "inboxtruth-gui",
   "private": true,
   "type": "module",
   "scripts": {

@@ -24,7 +24,7 @@ export function TitleBar() {
     >
       <MenuToggle />
       <Logo size={16} />
-      <span className="text-xs font-medium">Email Verifier</span>
+      <span className="text-xs font-medium">InboxTruth</span>
       <WindowButtons />
     </header>
   );

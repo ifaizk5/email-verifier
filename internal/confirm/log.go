@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/ifaizk5/email-verifier/internal/history"
+	"github.com/ifaizk5/inboxtruth/internal/history"
 )
 
 // DailyLimit keeps bounces rare enough that Google does not suspend the mailbox.

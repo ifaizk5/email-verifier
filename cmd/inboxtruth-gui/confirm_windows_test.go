@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ifaizk5/email-verifier/internal/confirm"
-	"github.com/ifaizk5/email-verifier/internal/confirm/fakegmail"
-	"github.com/ifaizk5/email-verifier/internal/history"
-	"github.com/ifaizk5/email-verifier/internal/verify"
+	"github.com/ifaizk5/inboxtruth/internal/confirm"
+	"github.com/ifaizk5/inboxtruth/internal/confirm/fakegmail"
+	"github.com/ifaizk5/inboxtruth/internal/history"
+	"github.com/ifaizk5/inboxtruth/internal/verify"
 )
 
 func newMailApp(t *testing.T) (*App, *fakegmail.Server, string) {

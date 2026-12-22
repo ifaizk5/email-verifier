@@ -1,6 +1,6 @@
 # Brand
 
-<img src="icon.svg" width="96" height="96" alt="Email Verifier icon">
+<img src="icon.svg" width="96" height="96" alt="InboxTruth icon">
 
 An envelope whose flap is a check mark: the address is checked, and no letter is sent.
 

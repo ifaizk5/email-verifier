@@ -19,7 +19,7 @@ export function DashboardPage() {
     <Page>
       <PageHeader
         icon={<Logo size={48} />}
-        title={<>Email Verifier <span className="ml-1 text-sm font-normal text-muted-foreground">{info.version}</span></>}
+        title={<>InboxTruth <span className="ml-1 text-sm font-normal text-muted-foreground">{info.version}</span></>}
         description="Find out which email addresses exist, without sending an email."
       >
         <Button size="lg" className="px-4" onClick={() => goTo("checker")}><MailCheck /> Start Verification</Button>

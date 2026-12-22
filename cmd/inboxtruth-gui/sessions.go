@@ -8,8 +8,8 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"github.com/ifaizk5/email-verifier/internal/history"
-	"github.com/ifaizk5/email-verifier/internal/report"
+	"github.com/ifaizk5/inboxtruth/internal/history"
+	"github.com/ifaizk5/inboxtruth/internal/report"
 )
 
 // Sessions lists saved sessions, newest first.

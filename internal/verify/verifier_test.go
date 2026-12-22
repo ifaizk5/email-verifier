@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ifaizk5/email-verifier/internal/tunnel"
+	"github.com/ifaizk5/inboxtruth/internal/tunnel"
 )
 
 const (

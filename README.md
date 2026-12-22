@@ -1,11 +1,22 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="brand/banner-dark.svg">
-    <img src="brand/banner-light.svg" alt="Email Verifier: check addresses without sending an email" width="100%">
+    <img src="brand/banner-light.svg" alt="InboxTruth: check addresses without sending an email" width="100%">
   </picture>
 </h1>
 
-Checks whether an email address can receive mail, without sending an email.
+<p align="center">
+  <b>A free, open-source email verifier.</b> Find out which addresses can receive mail, without sending one.
+</p>
+
+<p align="center">
+  <a href="https://github.com/ifaizk5/inboxtruth/releases/latest"><img src="https://img.shields.io/github/v/release/ifaizk5/inboxtruth?label=download&color=1b5fc1" alt="Latest release"></a>
+  <a href="https://github.com/ifaizk5/inboxtruth/actions/workflows/build.yml"><img src="https://github.com/ifaizk5/inboxtruth/actions/workflows/build.yml/badge.svg?branch=main" alt="Build status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1b5fc1" alt="MIT license"></a>
+</p>
+
+InboxTruth asks the mail server itself whether a mailbox exists. When there is no reliable answer, it
+says `unknown` and tells you why, instead of guessing.
 
 <table>
 <tr>
@@ -25,8 +36,8 @@ There are two programs, built on the same engine:
 - <img src="brand/icons/terminal.svg" width="20" height="20" alt=""> **Command-line tool:** Windows, Linux and macOS
 - <img src="brand/icons/desktop.svg" width="20" height="20" alt=""> **Desktop app:** Windows 10 and 11
 
-Download either one from the Releases page. Neither needs an installer. The files are not
-code-signed, so Windows or macOS may show a warning the first time you open them.
+Download either one from the [latest release](https://github.com/ifaizk5/inboxtruth/releases/latest). Neither needs an
+installer. The files are not code-signed, so Windows or macOS may show a warning the first time you open them.
 `SHA256SUMS` lists the checksum of each file.
 
 ## Use it
@@ -34,17 +45,20 @@ code-signed, so Windows or macOS may show a warning the first time you open them
 **Desktop app:** paste addresses or drop in a CSV or TXT file, then click **Check Emails**. Filter,
 copy or export the results, or recheck the unknown ones. Point at any result or `?` to see what it
 means. Finished checks are saved in History on your computer. You can delete them, or turn this off
-in Settings. Its files are in `%AppData%\EmailVerifier`.
+in Settings. Its files are in `%AppData%\InboxTruth`. If you used it as Email Verifier, your history
+and settings move there the first time you open InboxTruth.
 
 **Command line:**
 
+Rename the downloaded file to `inboxtruth` (`inboxtruth.exe` on Windows), then run it:
+
 ```sh
-email-verifier person@example.com
-email-verifier -file contacts.csv -format csv > results.csv
+inboxtruth person@example.com
+inboxtruth -file contacts.csv -format csv > results.csv
 ```
 
 No setup is needed. Lists can be plain text, CSV or names copied from an email program. Formats
-are `text`, `json` and `csv`. Run `email-verifier -help` for every option.
+are `text`, `json` and `csv`. Run `inboxtruth -help` for every option.
 
 ## Quick and full checks
 
@@ -68,7 +82,7 @@ through a server you rent:
 4. Enter `user@verify.example.com` under **Settings > Your own server**, or use the command line:
 
 ```sh
-email-verifier -server user@verify.example.com -retry -file contacts.csv -format csv > results.csv
+inboxtruth -server user@verify.example.com -retry -file contacts.csv -format csv > results.csv
 ```
 
 Nothing has to be installed on the server, and its name and IP address are detected for you. If the
@@ -120,11 +134,11 @@ Windows, use Git Bash and a folder with a short path, because npm creates long f
 
 ```sh
 go test ./...
-./build.sh v0.3.0
+./build.sh v0.7.0
 ```
 
 GitHub Actions runs the same tests and build for every change. To publish a release, give its version
-a section in `CHANGELOG.md`, then push a tag such as `v0.6.1`.
+a section in `CHANGELOG.md`, then push a tag such as `v0.7.0`.
 
 - `internal/verify`: the engine both programs use, with the shared explanations
 - `internal/tunnel`: checks through your own server, over SSH
@@ -133,8 +147,8 @@ a section in `CHANGELOG.md`, then push a tag such as `v0.6.1`.
 - `internal/report`: CSV, TXT and JSON output
 - `internal/history`: saved checks
 - `brand`: the logo, icons and colors, with a [short guide](brand/README.md)
-- `cmd/email-verifier`: the command-line tool
-- `cmd/email-verifier-gui`: the desktop app, built with Wails, React and TypeScript
+- `cmd/inboxtruth`: the command-line tool
+- `cmd/inboxtruth-gui`: the desktop app, built with Wails, React and TypeScript
 - `cmd/accuracy`: compares saved results with a list of addresses whose real state you know. Run
   `go run ./cmd/accuracy labels.csv results.csv`
 

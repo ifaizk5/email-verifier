@@ -1,5 +1,5 @@
 /dist/
 node_modules/
 *.syso
-/cmd/email-verifier-gui/frontend/dist/*
-!/cmd/email-verifier-gui/frontend/dist/.gitkeep
+/cmd/inboxtruth-gui/frontend/dist/*
+!/cmd/inboxtruth-gui/frontend/dist/.gitkeep

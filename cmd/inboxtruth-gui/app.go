@@ -8,10 +8,10 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"github.com/ifaizk5/email-verifier/internal/confirm"
-	"github.com/ifaizk5/email-verifier/internal/history"
-	"github.com/ifaizk5/email-verifier/internal/tunnel"
-	"github.com/ifaizk5/email-verifier/internal/verify"
+	"github.com/ifaizk5/inboxtruth/internal/confirm"
+	"github.com/ifaizk5/inboxtruth/internal/history"
+	"github.com/ifaizk5/inboxtruth/internal/tunnel"
+	"github.com/ifaizk5/inboxtruth/internal/verify"
 )
 
 // App holds the methods the window can call.
