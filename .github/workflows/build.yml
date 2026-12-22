@@ -1,0 +1,84 @@
+# Tests and builds every change. Pushing a tag such as v0.6.1 also publishes a release.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  # A newer push replaces an older build, but a release is never cut short.
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  test:
+    # The desktop app and its saved password need Windows.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test ./...
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cmd/email-verifier-gui/frontend/package-lock.json
+      - run: ./build.sh "$VERSION"
+      - name: Check the built version
+        run: |
+          program="dist/$VERSION/email-verifier-cli_${VERSION}_linux_amd64"
+          chmod +x "$program"
+          "$program" -version | tee /dev/stderr | grep -qF "email-verifier $VERSION "
+      - uses: actions/upload-artifact@v7
+        with:
+          name: programs
+          path: dist/${{ env.VERSION }}/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: programs
+          path: programs
+      - name: Check the files
+        working-directory: programs
+        run: sha256sum -c SHA256SUMS
+      - name: Take the notes from the changelog
+        run: |
+          awk -v heading="## [${VERSION#v}]" 'index($0, heading) == 1 {on = 1; next} /^## \[/ {on = 0} on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
+      - name: Publish
+        run: gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file notes.md programs/*

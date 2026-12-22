@@ -123,6 +123,9 @@ go test ./...
 ./build.sh v0.3.0
 ```
 
+GitHub Actions runs the same tests and build for every change. To publish a release, give its version
+a section in `CHANGELOG.md`, then push a tag such as `v0.6.1`.
+
 - `internal/verify`: the engine both programs use, with the shared explanations
 - `internal/tunnel`: checks through your own server, over SSH
 - `internal/confirm`: the optional confirmation by email, with a fake Gmail for its tests
