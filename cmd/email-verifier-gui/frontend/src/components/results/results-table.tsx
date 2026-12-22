@@ -7,17 +7,17 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useStore } from "@/lib/store";
 import { TIPS } from "@/lib/tips";
 import { cn } from "@/lib/utils";
-import { ResultRowView, ROW_GRID, WIDE_ONLY } from "./result-row";
+import { ResultRowView, ROW_GRID, WIDE_ONLY, type RowActions } from "./result-row";
 import type { ResultsTable } from "./use-results-table";
 
 const ROW_HEIGHT = 40;
 const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
 const SORT_ICONS = { asc: ArrowUp, desc: ArrowDown };
 
-type Props = { table: ResultsTable; isRunning: boolean; onRecheck?(email: string): void };
+type Props = { table: ResultsTable; isRunning: boolean; actions?: RowActions };
 
 /** Draws only the rows on screen, so long lists stay fast. */
-export function ResultsTableView({ table, isRunning, onRecheck }: Props) {
+export function ResultsTableView({ table, isRunning, actions }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [openEmail, setOpenEmail] = useState<string>();
   const rows = table.getRowModel().rows;
@@ -48,7 +48,7 @@ export function ResultsTableView({ table, isRunning, onRecheck }: Props) {
               className="absolute inset-x-0 border-b"
               style={{ transform: `translateY(${item.start}px)` }}
             >
-              <ResultRowView row={row} isOpen={isOpen} onToggle={() => setOpenEmail(isOpen ? undefined : row.id)} onRecheck={onRecheck} />
+              <ResultRowView row={row} isOpen={isOpen} onToggle={() => setOpenEmail(isOpen ? undefined : row.id)} actions={actions} />
             </div>
           );
         })}

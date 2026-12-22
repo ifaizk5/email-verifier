@@ -171,12 +171,7 @@ func (a *App) run(ctx context.Context, work job, emails []string) (history.Summa
 
 // checkOnce returns the addresses whose mail server was busy.
 func (a *App) checkOnce(ctx context.Context, work job, emails []string) (busy []string, err error) {
-	batch := &batch{send: func(results []verify.Result) {
-		a.mu.Lock()
-		work.session.Put(results...)
-		a.mu.Unlock()
-		a.emit(resultsEvent, Progress{SessionID: work.session.Summary.ID, Results: results})
-	}}
+	batch := &batch{send: func(results []verify.Result) { a.publish(work.session, results) }}
 	stopFlushing := batch.flushEvery(batchInterval)
 	err = work.verifier.CheckAsReady(ctx, emails, a.Settings().Workers, func(result verify.Result) error {
 		if result.IsBusy() {
@@ -190,6 +185,14 @@ func (a *App) checkOnce(ctx context.Context, work job, emails []string) (busy []
 		return busy, nil
 	}
 	return busy, err
+}
+
+// publish stores results in the session and shows them in the window.
+func (a *App) publish(session *history.Session, results []verify.Result) {
+	a.mu.Lock()
+	session.Put(results...)
+	a.mu.Unlock()
+	a.emit(resultsEvent, Progress{SessionID: session.Summary.ID, Results: results})
 }
 
 func (a *App) finish(session *history.Session, isKept bool) (history.Summary, error) {

@@ -33,6 +33,9 @@ export type Entries = { addresses: string[]; duplicates: number; unreadable: str
 export type Network = { canReachMailServers: boolean; helo: string; hasReverseDNS: boolean; problem: string };
 export type Waiting = { sessionId: string; count: number; retryAt: string };
 
+/** The connected mailbox and the message it would send. Address is empty when there is none. */
+export type Mailbox = { address: string; problem: string; left: number; limit: number; subject: string; body: string };
+
 export type Settings = {
   theme: Theme;
   exportFormat: ExportFormat;
@@ -63,6 +66,10 @@ type Backend = {
   Inspect(text: string): Promise<Entries>;
   Check(text: string): Promise<Summary>;
   Recheck(sessionId: string, emails: string[]): Promise<Summary>;
+  Confirm(sessionId: string, emails: string[]): Promise<Summary>;
+  Mailbox(): Promise<Mailbox>;
+  ConnectMailbox(address: string, appPassword: string): Promise<Mailbox>;
+  RemoveMailbox(): Promise<Mailbox>;
   Stop(): Promise<void>;
   Sessions(): Promise<Summary[]>;
   OpenSession(id: string): Promise<Session>;

@@ -101,7 +101,7 @@ func TestEveryReasonIsExplained(t *testing.T) {
 		verdictBadSyntax, verdictNoMail, verdictNotFound, verdictDisabled, verdictFull, verdictCatchAll,
 		verdictUnverified, verdictDisposable, verdictAccepted, verdictBlocked, verdictPaused, verdictTemporary,
 		verdictTimeout, verdictUnreachable, verdictUnsafe, verdictDNSFailure, verdictUnsupported,
-		verdictNotChecked, verdictOther,
+		verdictNotChecked, verdictOther, verdictIPBlocked, verdictNoServer, verdictConfirmed, verdictUnconfirmed,
 	} {
 		if Reasons[answer.reason].Title == "" || Reasons[answer.reason].Detail == "" || Statuses[answer.status] == "" {
 			t.Errorf("%v is not explained", answer)

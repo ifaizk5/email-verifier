@@ -1,6 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { AdvancedSettings } from "@/components/advanced-settings";
 import { Card, Page, PageHeader } from "@/components/layout";
+import { MailboxSetting } from "@/components/mailbox-setting";
 import { ServerSetting } from "@/components/server-setting";
 import { SettingRow } from "@/components/setting-row";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ export function SettingsPage() {
       <PageHeader title="Settings" description="Everything is already set up. Change these only if you want to." />
       <GeneralSettings />
       <NetworkSettings />
+      <MailboxSetting />
       <AdvancedSettings />
     </Page>
   );

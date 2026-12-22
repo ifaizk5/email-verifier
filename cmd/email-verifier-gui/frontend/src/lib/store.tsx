@@ -2,12 +2,12 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Rea
 import { toast } from "sonner";
 import {
   backend, messageOf, onEvent,
-  type Entries, type Info, type Network, type Progress, type Result, type Session, type Settings, type Summary, type Waiting,
+  type Entries, type Info, type Mailbox, type Network, type Progress, type Result, type Session, type Settings, type Summary, type Waiting,
 } from "./backend";
 import { addresses } from "./format";
 
 export type Page = "dashboard" | "checker" | "history" | "settings" | "about";
-export type Run = { sessionId: string; done: number; expected: number; latest: string; waiting?: Waiting };
+export type Run = { sessionId: string; done: number; expected: number; latest: string; waiting?: Waiting; isEmailing?: boolean };
 
 const NO_ENTRIES: Entries = { addresses: [], duplicates: 0, unreadable: [] };
 const INSPECT_DELAY_MS = 200;
@@ -16,6 +16,7 @@ type Store = {
   info: Info;
   settings: Settings;
   network: Network | null;
+  mailbox: Mailbox | null;
   summaries: Summary[];
   page: Page;
   draft: string;
@@ -31,12 +32,15 @@ type Store = {
   startNewList(): void;
   check(): Promise<void>;
   recheck(sessionId: string, emails: string[]): Promise<void>;
+  confirmByEmail(sessionId: string, emails: string[]): Promise<void>;
   open(id: string): Promise<void>;
   close(): void;
   remove(id: string): Promise<void>;
   saveSettings(changes: Partial<Settings>): Promise<boolean>;
   retryNetwork(): Promise<void>;
   connectServer(server: string): Promise<void>;
+  connectMailbox(address: string, appPassword: string): Promise<void>;
+  removeMailbox(): Promise<void>;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -80,6 +84,7 @@ function announce(summary: Summary, checked: number, expected: number) {
 export function StoreProvider({ info, initialSettings, children }: { info: Info; initialSettings: Settings; children: ReactNode }) {
   const [settings, setSettings] = useState(initialSettings);
   const [network, setNetwork] = useState<Network | null>(null);
+  const [mailbox, setMailbox] = useState<Mailbox | null>(null);
   const [summaries, setSummaries] = useState<Summary[]>([]);
   const [page, goTo] = useState<Page>("dashboard");
   const [draft, setDraft] = useState("");
@@ -97,6 +102,7 @@ export function StoreProvider({ info, initialSettings, children }: { info: Info;
       setNetwork(found);
       if (!found.canReachMailServers) announceNetwork(found);
     });
+    backend.Mailbox().then(setMailbox);
     refreshSummaries();
   }, [refreshSummaries]);
 
@@ -172,6 +178,20 @@ export function StoreProvider({ info, initialSettings, children }: { info: Info;
     }
   }, [finish]);
 
+  const confirmByEmail = useCallback(async (sessionId: string, emails: string[]) => {
+    setRun({ sessionId, done: 0, expected: emails.length, latest: "", isEmailing: true });
+    try {
+      await finish(await backend.Confirm(sessionId, emails));
+      toast.success("Confirming finished");
+    } catch (error) {
+      toast.error("Not every address was confirmed", { description: messageOf(error) });
+      await refreshSummaries(); // Some answers may have arrived before the problem.
+    } finally {
+      setMailbox(await backend.Mailbox());
+      setRun(null);
+    }
+  }, [finish, refreshSummaries]);
+
   const open = useCallback(async (id: string) => {
     try {
       setOpened(await backend.OpenSession(id));
@@ -213,17 +233,36 @@ export function StoreProvider({ info, initialSettings, children }: { info: Info;
     if (await saveSettings({ server })) await retryNetwork();
   }, [saveSettings, retryNetwork]);
 
+  const connectMailbox = useCallback(async (address: string, appPassword: string) => {
+    try {
+      setMailbox(await backend.ConnectMailbox(address, appPassword));
+      toast.success("Mailbox connected", { description: "Nothing was sent." });
+    } catch (error) {
+      toast.error("The mailbox was not connected", { description: messageOf(error) });
+    }
+  }, []);
+
+  const removeMailbox = useCallback(async () => {
+    try {
+      setMailbox(await backend.RemoveMailbox());
+      toast.success("Mailbox removed", { description: "You can also delete the app password in your Google account." });
+    } catch (error) {
+      toast.error("The mailbox was not removed", { description: messageOf(error) });
+    }
+  }, []);
+
   const store = useMemo<Store>(() => ({
-    info, settings, network, summaries, page, draft, entries, isEditing, isStarting, live, opened, run,
-    goTo, setDraft, setEditing, check, recheck, open, remove, saveSettings, retryNetwork, connectServer,
+    info, settings, network, mailbox, summaries, page, draft, entries, isEditing, isStarting, live, opened, run,
+    goTo, setDraft, setEditing, check, recheck, confirmByEmail, open, remove, saveSettings, retryNetwork, connectServer,
+    connectMailbox, removeMailbox,
     startNewList: () => {
       setDraft("");
       setEditing(true);
       goTo("checker");
     },
     close: () => setOpened(null),
-  }), [info, settings, network, summaries, page, draft, entries, isEditing, isStarting, live, opened, run,
-    check, recheck, open, remove, saveSettings, retryNetwork, connectServer]);
+  }), [info, settings, network, mailbox, summaries, page, draft, entries, isEditing, isStarting, live, opened, run,
+    check, recheck, confirmByEmail, open, remove, saveSettings, retryNetwork, connectServer, connectMailbox, removeMailbox]);
 
   return <StoreContext value={store}>{children}</StoreContext>;
 }

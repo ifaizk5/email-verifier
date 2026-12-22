@@ -41,6 +41,8 @@ var (
 	verdictUnverified  = verdict{Risky, "catch_all_unverified"}
 	verdictDisposable  = verdict{Risky, "disposable"}
 	verdictAccepted    = verdict{Valid, "mailbox_accepted"}
+	verdictConfirmed   = verdict{Valid, "confirmed_by_email"}
+	verdictUnconfirmed = verdict{Unknown, "email_inconclusive"}
 	verdictBlocked     = verdict{Unknown, "blocked"}
 	verdictIPBlocked   = verdict{Unknown, "ip_blocked"}
 	verdictNoServer    = verdict{Unknown, "own_server_unavailable"}

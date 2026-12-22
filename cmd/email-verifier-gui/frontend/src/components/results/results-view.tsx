@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { RunProgress } from "@/components/run-progress";
 import type { Result, Session, Status, Summary } from "@/lib/backend";
 import { useStore } from "@/lib/store";
+import { ConfirmDialog } from "./confirm-dialog";
 import { ResultsTableView } from "./results-table";
 import { ResultsToolbar } from "./results-toolbar";
 import { StatusFilter } from "./status-filter";
@@ -19,12 +20,13 @@ function summarize(results: Result[]) {
 
 /** Everything about one check: progress, totals, tools and the table. */
 export function ResultsView({ session: { summary, results } }: { session: Session }) {
-  const { info, run, recheck } = useStore();
+  const { info, run, recheck, confirmByEmail } = useStore();
+  const [toConfirm, setToConfirm] = useState<string[]>([]);
   const { counts, providers } = useMemo(() => summarize(results), [results]);
   const table = useResultsTable(results, info.reasons);
   const statusColumn = table.getColumn("status");
   const isRunning = run?.sessionId === summary.id;
-  const startRecheck = run ? undefined : (emails: string[]) => recheck(summary.id, emails);
+  const actions = run ? undefined : { onRecheck: (emails: string[]) => recheck(summary.id, emails), onConfirm: setToConfirm };
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       {isRunning && <RunProgress run={run} />}
@@ -34,8 +36,9 @@ export function ResultsView({ session: { summary, results } }: { session: Sessio
         active={statusColumn?.getFilterValue() as Status | undefined}
         onChange={(status) => statusColumn?.setFilterValue(status)}
       />
-      <ResultsToolbar table={table} sessionId={summary.id} providers={providers} onRecheck={startRecheck} />
-      <ResultsTableView table={table} isRunning={isRunning} onRecheck={startRecheck && ((email) => startRecheck([email]))} />
+      <ResultsToolbar table={table} sessionId={summary.id} providers={providers} actions={actions} />
+      <ResultsTableView table={table} isRunning={isRunning} actions={actions} />
+      <ConfirmDialog emails={toConfirm} onClose={() => setToConfirm([])} onSend={(emails) => confirmByEmail(summary.id, emails)} />
     </div>
   );
 }

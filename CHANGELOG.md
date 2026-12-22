@@ -3,6 +3,13 @@
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor
 version may change behaviour.
 
+## [0.6.0] - 2026-12-22
+
+### Added
+
+- **Confirm by email** in the desktop app: settle a few `unknown` addresses by sending a real email from your own Gmail address and watching for bounces. It is off until you connect a mailbox, and sends only when you approve it
+- New reasons `confirmed_by_email` and `email_inconclusive`
+
 ## [0.5.1] - 2026-12-22
 
 ### Added

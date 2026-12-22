@@ -20,6 +20,14 @@ var Reasons = map[string]Explanation{
 		"Mailbox accepted",
 		"The mail server accepted this address and rejected a made-up one, so the mailbox very likely exists.",
 	},
+	"confirmed_by_email": {
+		"Confirmed by email",
+		"Your email to a made-up address at this domain bounced, and your email to this address did not. The mailbox very likely exists.",
+	},
+	"email_inconclusive": {
+		"Email gave no clear answer",
+		"The bounces from this domain did not show whether the mailbox exists. Some domains accept every address, or never report a failure.",
+	},
 	"bad_syntax": {
 		"Not a valid address",
 		"The address is written incorrectly. Look for a missing @, a space or an extra dot.",
@@ -58,7 +66,7 @@ var Reasons = map[string]Explanation{
 	},
 	"ip_blocked": {
 		"Internet address blocked",
-		"The mail server does not accept your IP address, which is common on home connections. Trying again will not help. Checking through your own server can.",
+		"The mail server does not accept your IP address, which is common on home connections. Trying again will not help. Your own server can, or confirming by email in the desktop app.",
 	},
 	"own_server_unavailable": {
 		"Your server did not respond",
@@ -116,5 +124,7 @@ var Terms = map[string]string{
 	"perProvider": "How many connections to one mail provider may be open at once. Higher is faster, but providers may block you. Keep it at 1 on a home connection.",
 	"workers":     "How many addresses are checked at the same time across all providers.",
 	"server":      "Mail servers often refuse home connections. A server you rent, with port 25 open, gets more answers. The app connects to it with your SSH key.",
+	"confirm":     "Sends a short email from your Gmail address and watches for a bounce. Use it for a few unknown results that matter to you.",
+	"appPassword": "A 16-letter password that Google creates for one app. Your Google account needs 2-Step Verification first. You can delete it at any time.",
 	"provider":    "The company that runs the mail server for this address.",
 }

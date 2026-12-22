@@ -1,4 +1,4 @@
-import { Copy, RefreshCw, Search } from "lucide-react";
+import { Copy, RefreshCw, Search, Send } from "lucide-react";
 import { ExportButton } from "@/components/export-button";
 import { Hint } from "@/components/hint";
 import { Button } from "@/components/ui/button";
@@ -6,29 +6,36 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { copyAddresses } from "@/lib/clipboard";
 import { exportAddresses } from "@/lib/export";
-import { formatNumber } from "@/lib/format";
+import { canConfirm, formatNumber } from "@/lib/format";
 import { TIPS } from "@/lib/tips";
+import type { RowActions } from "./result-row";
 import type { ResultsTable } from "./use-results-table";
 
 const ANY_PROVIDER = "any";
 
-type Props = { table: ResultsTable; sessionId: string; providers: string[]; onRecheck?(emails: string[]): void };
+type Props = { table: ResultsTable; sessionId: string; providers: string[]; actions?: RowActions };
 
-/** Copy and recheck use the ticked rows, or every visible row when none is ticked. */
-export function ResultsToolbar({ table, sessionId, providers, onRecheck }: Props) {
+/** Copy and recheck use the ticked rows, or every visible row when none is ticked. Emails go only to ticked rows. */
+export function ResultsToolbar({ table, sessionId, providers, actions }: Props) {
   const rows = table.getRowModel().rows;
   const selected = rows.filter((row) => row.getIsSelected());
   const isSelecting = selected.length > 0;
   const chosen = isSelecting ? selected : rows;
   const unknown = chosen.filter((row) => row.original.status === "unknown").map((row) => row.id);
+  const confirmable = selected.filter((row) => canConfirm(row.original)).map((row) => row.id);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <SearchBox table={table} />
       <ProviderFilter table={table} providers={providers} />
       <div className="ml-auto flex items-center gap-2">
-        {onRecheck && unknown.length > 0 && (
+        {actions && confirmable.length > 0 && (
+          <Hint text={TIPS.confirm}>
+            <Button variant="outline" onClick={() => actions.onConfirm(confirmable)}><Send /> Confirm {formatNumber(confirmable.length)} by email</Button>
+          </Hint>
+        )}
+        {actions && unknown.length > 0 && (
           <Hint text={TIPS.recheckUnknown}>
-            <Button variant="outline" onClick={() => onRecheck(unknown)}><RefreshCw /> Recheck {formatNumber(unknown.length)} unknown</Button>
+            <Button variant="outline" onClick={() => actions.onRecheck(unknown)}><RefreshCw /> Recheck {formatNumber(unknown.length)} unknown</Button>
           </Hint>
         )}
         <Hint text={isSelecting ? TIPS.copySelected : TIPS.copyVisible}>

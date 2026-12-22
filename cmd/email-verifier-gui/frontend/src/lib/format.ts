@@ -1,4 +1,4 @@
-import type { ExportFormat, Mode, Status } from "./backend";
+import type { ExportFormat, Mode, Result, Status } from "./backend";
 
 export const STATUSES: Status[] = ["valid", "invalid", "risky", "unknown"];
 
@@ -10,6 +10,9 @@ export const STATUS_LABELS: Record<Status, string> = {
   risky: "Risky",
   unknown: "Unknown",
 };
+
+/** An email can only settle an unknown address whose domain accepts mail. */
+export const canConfirm = ({ status, provider }: Result) => status === "unknown" && Boolean(provider);
 
 export const MODE_LABELS: Record<Mode, string> = { full: "Full check", fast: "Quick check" };
 

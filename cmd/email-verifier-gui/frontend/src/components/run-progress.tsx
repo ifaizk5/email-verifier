@@ -7,12 +7,18 @@ import { addresses, formatNumber } from "@/lib/format";
 import type { Run } from "@/lib/store";
 import { TIPS } from "@/lib/tips";
 
-function describe({ latest, waiting }: Run) {
+function describe({ latest, waiting, isEmailing }: Run) {
+  if (isEmailing) return "Email sent. Watching your mailbox for bounces, which takes several minutes.";
   if (waiting) {
     const time = new Date(waiting.retryAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     return `${addresses(waiting.count)} at busy mail servers. Checking again at ${time}.`;
   }
   return latest ? `Last checked: ${latest}` : "Contacting mail servers…";
+}
+
+function explain({ waiting, isEmailing }: Run) {
+  if (isEmailing) return TIPS.confirming;
+  return waiting ? TIPS.waiting : TIPS.sameProvider;
 }
 
 export function RunProgress({ run }: { run: Run }) {
@@ -27,9 +33,9 @@ export function RunProgress({ run }: { run: Run }) {
           </span>
         </div>
         <Progress value={percentage} aria-label="Check progress" />
-        <p className="text-xs text-muted-foreground">{run.waiting ? TIPS.waiting : TIPS.sameProvider}</p>
+        <p className="text-xs text-muted-foreground">{explain(run)}</p>
       </div>
-      <Hint text={TIPS.stop}>
+      <Hint text={run.isEmailing ? TIPS.stopConfirming : TIPS.stop}>
         <Button variant="outline" onClick={() => backend.Stop()}><Square /> Stop</Button>
       </Hint>
     </div>

@@ -1,10 +1,10 @@
-import { ChevronDown, Copy, RefreshCw } from "lucide-react";
+import { ChevronDown, Copy, RefreshCw, Send } from "lucide-react";
 import { Hint, IconButton } from "@/components/hint";
 import { StatusBadge } from "@/components/status";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { Result } from "@/lib/backend";
 import { copyAddresses } from "@/lib/clipboard";
-import { formatDate } from "@/lib/format";
+import { canConfirm, formatDate } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { TIPS } from "@/lib/tips";
 import { cn } from "@/lib/utils";
@@ -12,12 +12,14 @@ import type { ResultRow } from "./use-results-table";
 
 // Narrow windows have no room for the provider, so it is shown in the details instead.
 export const ROW_GRID =
-  "grid grid-cols-[1rem_minmax(0,1.6fr)_6rem_minmax(0,1.1fr)_6rem] items-center gap-4 px-4 lg:grid-cols-[1rem_minmax(0,1.8fr)_6rem_minmax(7rem,0.7fr)_minmax(0,1.1fr)_6rem]";
+  "grid grid-cols-[1rem_minmax(0,1.6fr)_6rem_minmax(0,1.1fr)_7.5rem] items-center gap-4 px-4 lg:grid-cols-[1rem_minmax(0,1.8fr)_6rem_minmax(7rem,0.7fr)_minmax(0,1.1fr)_7.5rem]";
 export const WIDE_ONLY = "max-lg:hidden";
 
-type Props = { row: ResultRow; isOpen: boolean; onToggle(): void; onRecheck?(email: string): void };
+export type RowActions = { onRecheck(emails: string[]): void; onConfirm(emails: string[]): void };
 
-export function ResultRowView({ row, isOpen, onToggle, onRecheck }: Props) {
+type Props = { row: ResultRow; isOpen: boolean; onToggle(): void; actions?: RowActions };
+
+export function ResultRowView({ row, isOpen, onToggle, actions }: Props) {
   const { info } = useStore();
   const result = row.original;
   const reason = info.reasons[result.reason];
@@ -39,8 +41,11 @@ export function ResultRowView({ row, isOpen, onToggle, onRecheck }: Props) {
           </Hint>
         </span>
         <span role="cell" className="flex justify-end">
-          {onRecheck && result.status === "unknown" && (
-            <IconButton label={`Check ${result.email} again`} hint={TIPS.recheckOne} onClick={() => onRecheck(result.email)}><RefreshCw /></IconButton>
+          {actions && canConfirm(result) && (
+            <IconButton label={`Confirm ${result.email} by email`} hint={TIPS.confirm} onClick={() => actions.onConfirm([result.email])}><Send /></IconButton>
+          )}
+          {actions && result.status === "unknown" && (
+            <IconButton label={`Check ${result.email} again`} hint={TIPS.recheckOne} onClick={() => actions.onRecheck([result.email])}><RefreshCw /></IconButton>
           )}
           <IconButton label={`Copy ${result.email}`} hint={TIPS.copyOne} onClick={() => copyAddresses([result.email])}><Copy /></IconButton>
           <IconButton label={`Details for ${result.email}`} hint={TIPS.details} aria-expanded={isOpen} onClick={onToggle}>

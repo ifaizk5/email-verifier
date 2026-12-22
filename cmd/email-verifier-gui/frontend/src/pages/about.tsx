@@ -17,7 +17,7 @@ export function AboutPage() {
   ];
   return (
     <Page>
-      <PageHeader icon={<Logo size={48} />} title="About Email Verifier" description="Checks whether an email address exists by asking its mail server. No email is sent.">
+      <PageHeader icon={<Logo size={48} />} title="About Email Verifier" description="Checks whether an email address exists by asking its mail server. Checks never send an email.">
         <Button variant="outline" onClick={() => desktop.BrowserOpenURL(REPOSITORY)}>Source on GitHub <ExternalLink /></Button>
       </PageHeader>
       <Card><FactList facts={facts} /></Card>

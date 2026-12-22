@@ -8,6 +8,7 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"github.com/ifaizk5/email-verifier/internal/confirm"
 	"github.com/ifaizk5/email-verifier/internal/history"
 	"github.com/ifaizk5/email-verifier/internal/tunnel"
 	"github.com/ifaizk5/email-verifier/internal/verify"
@@ -20,6 +21,7 @@ type App struct {
 	store        *history.Store
 	retryDelay   time.Duration
 	settingsPath string
+	mail         mailSetup
 
 	detecting  sync.Mutex
 	connection *Connection
@@ -46,7 +48,15 @@ func newApp(folder string) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &App{store: store, retryDelay: verify.RetryDelay, settingsPath: settingsPath, settings: settings}, nil
+	return &App{
+		store: store, retryDelay: verify.RetryDelay, settingsPath: settingsPath, settings: settings,
+		mail: mailSetup{
+			server: confirm.Gmail,
+			timing: confirm.DefaultTiming,
+			log:    confirm.Log{Path: filepath.Join(folder, "emailed.json")},
+			path:   filepath.Join(folder, "mailbox.bin"),
+		},
+	}, nil
 }
 
 func (a *App) startup(ctx context.Context) {

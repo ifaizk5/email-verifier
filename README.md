@@ -9,7 +9,7 @@ Checks whether an email address can receive mail, without sending an email.
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="brand/icons/no-email.svg" width="36" height="36" alt=""><br><b>No email sent</b><br>It asks the mail server and stops before any message.</td>
+<td width="33%" valign="top"><img src="brand/icons/no-email.svg" width="36" height="36" alt=""><br><b>No email sent</b><br>A check asks the mail server and stops before any message.</td>
 <td width="33%" valign="top"><img src="brand/icons/explained.svg" width="36" height="36" alt=""><br><b>Results explained</b><br>Every result comes with a plain reason.</td>
 <td width="33%" valign="top"><img src="brand/icons/private.svg" width="36" height="36" alt=""><br><b>Private</b><br>Your lists are not uploaded to an outside checking service.</td>
 </tr>
@@ -78,13 +78,31 @@ happen on your computer. If your key has a passphrase, unlock it first with `ssh
 Some mail servers ask strangers to come back in a few minutes. The desktop app waits and checks
 those addresses again by itself. On the command line, add `-retry`.
 
+### Confirm by email
+
+The desktop app can settle a few important `unknown` addresses from a home connection by sending a
+real email. Normal checks never do this. It happens only when you press **Confirm by email** and
+approve the message.
+
+1. Create a separate Gmail account for this and turn on 2-Step Verification.
+2. Create an [app password](https://myaccount.google.com/apppasswords) for it.
+3. Enter both under **Settings > Confirm by email**. The password is saved encrypted on your computer.
+
+The app first emails a made-up address at the same domain. Only if that message bounces does it
+email the real person. A bounce means the mailbox does not exist, and no bounce means it very likely
+does. If the made-up address does not bounce, the result stays `unknown` and nobody is emailed. To
+find bounces, the app reads new messages from mail servers in that inbox and changes nothing in it.
+
+The limit is 20 addresses in 24 hours, because many bounces can get a mailbox suspended. Only email
+people you have a lawful reason to contact.
+
 Some results stay `unknown`, because not every mail server gives a clear answer.
 
 ## Results
 
 | Status | Meaning |
 | --- | --- |
-| <img src="brand/icons/valid.svg" width="16" height="16" alt=""> `valid` | The mail server accepts this address and rejects a random one |
+| <img src="brand/icons/valid.svg" width="16" height="16" alt=""> `valid` | The mail server accepts this address and rejects a random one, or an email confirmed it |
 | <img src="brand/icons/invalid.svg" width="16" height="16" alt=""> `invalid` | There is clear evidence that the address cannot receive mail |
 | <img src="brand/icons/risky.svg" width="16" height="16" alt=""> `risky` | The domain accepts every address, or the mailbox is full or disposable |
 | <img src="brand/icons/unknown.svg" width="16" height="16" alt=""> `unknown` | There was no reliable answer; the reason says why |
@@ -107,6 +125,8 @@ go test ./...
 
 - `internal/verify`: the engine both programs use, with the shared explanations
 - `internal/tunnel`: checks through your own server, over SSH
+- `internal/confirm`: the optional confirmation by email, with a fake Gmail for its tests
+- `internal/secret`: the saved app password, encrypted by Windows
 - `internal/report`: CSV, TXT and JSON output
 - `internal/history`: saved checks
 - `brand`: the logo, icons and colors, with a [short guide](brand/README.md)
