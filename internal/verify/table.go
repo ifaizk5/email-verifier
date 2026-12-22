@@ -2,6 +2,7 @@ package verify
 
 import (
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -23,21 +24,33 @@ type Row struct {
 // Key is the same for addresses that differ only in capital letters.
 func Key(email string) string { return strings.ToLower(email) }
 
-// ReadTable reads the user's text as a table. It reports false when the text has no other
-// columns, or when its rows do not hold exactly the addresses that ReadUnique finds, because
-// results could then end up next to the wrong row.
-func ReadTable(text string) (Table, bool) {
+var (
+	// ErrPlainList means the text has no columns besides the addresses.
+	ErrPlainList = errors.New("the list has no other columns")
+	// ErrUnclearTable means results could end up next to the wrong row.
+	ErrUnclearTable = errors.New("the rows of this list cannot be matched to its addresses")
+)
+
+// ReadTable reads the user's text as a table. Its rows must hold exactly the addresses that
+// ReadUnique finds.
+func ReadTable(text string) (Table, error) {
 	text = strings.TrimPrefix(text, byteOrderMark)
 	reader := csv.NewReader(strings.NewReader(text))
 	reader.Comma = separatorOf(text)
 	reader.FieldsPerRecord = -1
 	reader.LazyQuotes = true
 	records, err := reader.ReadAll()
-	if err != nil || len(records) == 0 {
-		return Table{}, false
+	if err != nil {
+		return Table{}, ErrUnclearTable
 	}
-	table, isTable := newTable(records)
-	return table, isTable && table.matches(text)
+	table, err := newTable(records)
+	if err != nil {
+		return Table{}, err
+	}
+	if !table.matches(text) {
+		return Table{}, ErrUnclearTable
+	}
+	return table, nil
 }
 
 // separatorOf picks the separator used most in the first line.
@@ -48,36 +61,51 @@ func separatorOf(text string) rune {
 	})
 }
 
-func newTable(records [][]string) (Table, bool) {
+func newTable(records [][]string) (Table, error) {
 	var table Table
-	hasOtherColumns := false
+	hasOtherColumns, isUnclear := false, false
 	width := 0
 	for i, cells := range records {
 		keys, hasOther := readRow(cells)
 		width = max(width, len(cells))
+		isUnclear = isUnclear || slices.ContainsFunc(cells, hasMergedRows)
 		hasOtherColumns = hasOtherColumns || hasOther && len(keys) > 0
 		switch {
-		case !isHeader(cells, keys, i):
+		case len(keys) > 0 || i > 0 && !table.isHeader(cells):
 			table.Rows = append(table.Rows, Row{Cells: cells, Keys: keys})
-		case table.Header == nil:
+		case i == 0:
 			table.Header = cells
+			hasOtherColumns = len(cells) > 1
 		case !slices.Equal(table.Header, cells):
-			return Table{}, false // Two files with different columns were joined.
+			isUnclear = true // Two files with different columns were joined.
 		}
 	}
+	if !hasOtherColumns {
+		return Table{}, ErrPlainList
+	}
+	if isUnclear {
+		return Table{}, ErrUnclearTable
+	}
 	table.pad(width)
-	return table, hasOtherColumns
+	return table, nil
 }
 
-// isHeader accepts any first row without an address, and later rows that name an email column.
-func isHeader(cells, keys []string, position int) bool {
-	if len(keys) > 0 {
+// hasMergedRows spots a stray quote, which turns the rows after it into one long cell.
+func hasMergedRows(cell string) bool {
+	return strings.Contains(cell, "\n") && strings.Contains(cell, "@")
+}
+
+// isHeader finds the header of another file that was added below the first. A contact without
+// an address can also hold a word such as "Email", but its email column is empty.
+func (t *Table) isHeader(cells []string) bool {
+	column := slices.IndexFunc(t.Header, isHeaderName)
+	if column >= 0 && (column >= len(cells) || strings.TrimSpace(cells[column]) == "") {
 		return false
 	}
-	return position == 0 || slices.ContainsFunc(cells, func(cell string) bool {
-		return headerNames[strings.ToLower(strings.TrimSpace(cell))]
-	})
+	return slices.ContainsFunc(cells, isHeaderName)
 }
+
+func isHeaderName(cell string) bool { return headerNames[strings.ToLower(strings.TrimSpace(cell))] }
 
 // pad gives every row the same width, so that added columns line up.
 func (t *Table) pad(width int) {

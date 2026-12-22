@@ -51,8 +51,9 @@ and settings move there the first time you open InboxTruth.
 **Big lists:** progress is saved as it goes. If the app or computer stops, open InboxTruth again and
 press **Continue** to check only what is left. The progress bar estimates the time left from the
 mail providers in your list. A CSV export keeps every row and column of a list that had other
-columns, and adds the results in columns that start with `result_`. This works for lists saved with
-v0.8.0 or later while History is on.
+columns, and adds the results in columns that start with `result_`. Lists whose rows
+cannot be matched safely, for example when a note runs over several lines, export only the results,
+and the app says so. **Continue** needs History, and a check made with v0.8.0 or later.
 
 **Command line:**
 

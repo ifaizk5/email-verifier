@@ -50,8 +50,8 @@ func TestContinueChecksOnlyTheRest(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(t.TempDir(), "out.csv")
-	if err := saveResults(path, "csv", session, []string{"one@", "two@", "three@"}); err != nil {
-		t.Fatal(err)
+	if hasLostColumns, err := saveResults(path, "csv", session, []string{"one@", "two@", "three@"}); err != nil || hasLostColumns {
+		t.Fatal(hasLostColumns, err)
 	}
 	content, err := os.ReadFile(path)
 	if err != nil || !strings.Contains(string(content), "\nAnn,one@,one@,valid") || !strings.Contains(string(content), "\nCara,three@,three@,invalid") {

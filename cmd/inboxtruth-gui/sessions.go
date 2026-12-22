@@ -43,16 +43,22 @@ func (a *App) DeleteSession(id string) error {
 	return nil
 }
 
+// Exported tells the window what was saved. Path is empty if the user closed the dialog.
+type Exported struct {
+	Path string `json:"path"`
+	// HasLostColumns says that the list had other columns, but they could not be kept.
+	HasLostColumns bool `json:"hasLostColumns"`
+}
+
 // Export saves the given addresses of a session, in the given order. A CSV of a list that had
-// other columns keeps them, in the order of that list. It returns an empty path if the user
-// closes the dialog.
-func (a *App) Export(sessionID string, emails []string, format string) (string, error) {
+// other columns keeps them, in the order of that list.
+func (a *App) Export(sessionID string, emails []string, format string) (Exported, error) {
 	if !slices.Contains(exportFormats, format) {
-		return "", errors.New("unknown export format")
+		return Exported{}, errors.New("unknown export format")
 	}
 	session, err := a.OpenSession(sessionID)
 	if err != nil {
-		return "", err
+		return Exported{}, err
 	}
 	name := strings.ToUpper(format)
 	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
@@ -61,24 +67,25 @@ func (a *App) Export(sessionID string, emails []string, format string) (string, 
 		Filters:         []runtime.FileFilter{{DisplayName: name + " files", Pattern: "*." + format}},
 	})
 	if err != nil || path == "" {
-		return "", err
+		return Exported{}, err
 	}
-	if err := saveResults(path, format, session, emails); err != nil {
-		return "", fmt.Errorf("the file could not be saved: %w", err)
+	hasLostColumns, err := saveResults(path, format, session, emails)
+	if err != nil {
+		return Exported{}, fmt.Errorf("the file could not be saved: %w", err)
 	}
-	return path, nil
+	return Exported{path, hasLostColumns}, nil
 }
 
-func saveResults(path, format string, session history.Session, emails []string) error {
+func saveResults(path, format string, session history.Session, emails []string) (hasLostColumns bool, err error) {
 	results := session.Select(emails)
 	if format != "csv" {
-		return report.Save(path, format, results)
+		return false, report.Save(path, format, results)
 	}
-	table, isTable := verify.ReadTable(session.Source)
-	if !isTable {
-		return report.Save(path, format, results)
+	table, err := verify.ReadTable(session.Source)
+	if err != nil {
+		return errors.Is(err, verify.ErrUnclearTable), report.Save(path, format, results)
 	}
-	return report.SaveTable(path, table, results, len(results) == len(session.Results))
+	return false, report.SaveTable(path, table, results, len(results) == len(session.Results))
 }
 
 // session prefers the copy in memory, which may be newer than the saved one.

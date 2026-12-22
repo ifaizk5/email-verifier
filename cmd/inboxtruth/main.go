@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"slices"
 
 	"github.com/ifaizk5/inboxtruth/internal/report"
 	"github.com/ifaizk5/inboxtruth/internal/tunnel"
@@ -134,11 +135,9 @@ func checkAll(ctx context.Context, verifier *verify.Verifier, addresses []string
 func checkTwice(ctx context.Context, verifier *verify.Verifier, addresses []string, workers int) ([]verify.Result, error) {
 	var results []verify.Result
 	var busy []string
-	var positions []int
 	err := verifier.CheckAll(ctx, addresses, workers, func(result verify.Result) error {
 		if result.IsBusy() {
 			busy = append(busy, result.Email)
-			positions = append(positions, len(results))
 		}
 		results = append(results, result)
 		return nil
@@ -151,13 +150,24 @@ func checkTwice(ctx context.Context, verifier *verify.Verifier, addresses []stri
 	if err := verify.Wait(ctx, delay); err != nil {
 		return results, err
 	}
-	next := 0
+	newer := map[string]verify.Result{}
 	err = verifier.CheckAll(ctx, busy, workers, func(result verify.Result) error {
-		results[positions[next]] = result
-		next++
+		newer[result.Email] = result
 		return nil
 	})
-	return results, err
+	return settle(results, newer), err
+}
+
+// settle replaces busy results that have a newer answer. The rest keep their place, because a
+// second pass that was stopped has answers for only some addresses.
+func settle(results []verify.Result, newer map[string]verify.Result) []verify.Result {
+	settled := slices.Clone(results)
+	for i, result := range settled {
+		if answer, isKnown := newer[result.Email]; isKnown && result.IsBusy() {
+			settled[i] = answer
+		}
+	}
+	return settled
 }
 
 // completeConfig detects whatever the user did not set, and says when only quick checks can work.

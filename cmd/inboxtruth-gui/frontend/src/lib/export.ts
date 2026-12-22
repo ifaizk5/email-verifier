@@ -4,8 +4,9 @@ import { addresses } from "./format";
 
 export async function exportAddresses(sessionId: string, emails: string[], format: ExportFormat) {
   try {
-    const path = await backend.Export(sessionId, emails, format);
+    const { path, hasLostColumns } = await backend.Export(sessionId, emails, format);
     if (path) toast.success(`${addresses(emails.length)} exported`, { description: path });
+    if (hasLostColumns) toast.warning("The other columns of your list were left out", { description: "Its rows could not be matched safely. The results are complete." });
   } catch (error) {
     toast.error("The export was not saved", { description: messageOf(error) });
   }

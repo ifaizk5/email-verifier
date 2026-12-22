@@ -31,6 +31,7 @@ export type Summary = {
 export type Session = { summary: Summary; results: Result[] };
 export type Progress = { sessionId: string; results: Result[]; secondsLeft: number };
 export type Entries = { addresses: string[]; duplicates: number; unreadable: string[] };
+export type Exported = { path: string; hasLostColumns: boolean };
 export type Network = { canReachMailServers: boolean; helo: string; hasReverseDNS: boolean; problem: string };
 export type Waiting = { sessionId: string; count: number; retryAt: string };
 
@@ -77,7 +78,7 @@ type Backend = {
   Sessions(): Promise<Summary[]>;
   OpenSession(id: string): Promise<Session>;
   DeleteSession(id: string): Promise<void>;
-  Export(sessionId: string, emails: string[], format: ExportFormat): Promise<string>;
+  Export(sessionId: string, emails: string[], format: ExportFormat): Promise<Exported>;
 };
 
 type Runtime = {

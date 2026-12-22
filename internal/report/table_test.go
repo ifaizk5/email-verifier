@@ -18,9 +18,9 @@ const contacts = "Name,Email,status,Phone\n" +
 
 func saveContacts(t *testing.T, results []verify.Result, isWhole bool) [][]string {
 	t.Helper()
-	table, isTable := verify.ReadTable(contacts)
-	if !isTable {
-		t.Fatal("not read as a table")
+	table, err := verify.ReadTable(contacts)
+	if err != nil {
+		t.Fatal(err)
 	}
 	path := filepath.Join(t.TempDir(), "out.csv")
 	if err := SaveTable(path, table, results, isWhole); err != nil {
