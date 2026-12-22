@@ -3,6 +3,12 @@
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor
 version may change behaviour.
 
+## [0.6.1] - 2026-12-22
+
+### Fixed
+
+- **Choose file** closed the desktop app before a CSV or TXT file could be picked
+
 ## [0.6.0] - 2026-12-22
 
 ### Added

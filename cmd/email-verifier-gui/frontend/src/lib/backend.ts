@@ -63,6 +63,7 @@ type Backend = {
   RetryNetwork(): Promise<Network>;
   Settings(): Promise<Settings>;
   SaveSettings(settings: Settings): Promise<Settings>;
+  ChooseFiles(): Promise<string[]>;
   Inspect(text: string): Promise<Entries>;
   Check(text: string): Promise<Summary>;
   Recheck(sessionId: string, emails: string[]): Promise<Summary>;

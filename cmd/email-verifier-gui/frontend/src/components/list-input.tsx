@@ -1,9 +1,9 @@
 import { FolderOpen, Upload } from "lucide-react";
-import { useRef, useState, type DragEvent } from "react";
+import { useState, type DragEvent } from "react";
 import { HelpTip, Hint } from "@/components/hint";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { messageOf } from "@/lib/backend";
+import { backend, messageOf } from "@/lib/backend";
 import { addresses, countOf } from "@/lib/format";
 import { readFiles } from "@/lib/import-files";
 import { useStore } from "@/lib/store";
@@ -16,12 +16,13 @@ const PLACEHOLDER = "ann@example.com\nBen Lee <ben@example.com>\ncara@example.co
 export function ListInput() {
   const { draft, setDraft } = useStore();
   const [isDragging, setDragging] = useState(false);
-  const picker = useRef<HTMLInputElement>(null);
 
-  const add = async (files: File[]) => {
+  const add = async (reading: Promise<string[]>) => {
     try {
-      const text = await readFiles(files);
-      if (text) setDraft(draft.trim() ? `${draft.trimEnd()}\n${text}` : text);
+      const texts = await reading;
+      if (texts.length === 0) return;
+      setDraft([draft.trimEnd(), ...texts].filter(Boolean).join("\n"));
+      toast.success(`${countOf(texts.length, "file", "files")} added`);
     } catch (error) {
       toast.error("The file could not be read", { description: messageOf(error) });
     }
@@ -29,7 +30,7 @@ export function ListInput() {
   const drop = (event: DragEvent) => {
     event.preventDefault();
     setDragging(false);
-    if (event.dataTransfer.files.length > 0) add([...event.dataTransfer.files]);
+    if (event.dataTransfer.files.length > 0) add(readFiles([...event.dataTransfer.files]));
   };
 
   return (
@@ -50,19 +51,8 @@ export function ListInput() {
       <div className="flex items-center justify-between gap-3 border-t px-4 py-2.5">
         <span className="flex items-center gap-2 text-muted-foreground"><Upload className="size-4" aria-hidden /> Or drop a CSV or TXT file here</span>
         <Hint text={TIPS.openFile}>
-          <Button variant="outline" onClick={() => picker.current?.click()}><FolderOpen /> Choose file</Button>
+          <Button variant="outline" onClick={() => add(backend.ChooseFiles())}><FolderOpen /> Choose file</Button>
         </Hint>
-        <input
-          ref={picker}
-          type="file"
-          multiple
-          hidden
-          accept=".csv,.txt"
-          onChange={(event) => {
-            add([...(event.target.files ?? [])]);
-            event.target.value = "";
-          }}
-        />
       </div>
     </div>
   );
