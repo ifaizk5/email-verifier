@@ -45,7 +45,7 @@ installer. The files are not code-signed, so Windows or macOS may show a warning
 **Desktop app:** paste addresses or drop in a CSV or TXT file, then click **Check Emails**. Filter,
 copy or export the results, or recheck the unknown ones. Point at any result or `?` to see what it
 means. Checks are saved in History on your computer, with the list you gave and any names or other
-columns in it. You can delete them, or turn this off in Settings. Its files are in `%AppData%\InboxTruth`. If you used it as Email Verifier, your history
+columns in it. You can delete one, several or all of them, or turn this off in Settings. Its files are in `%AppData%\InboxTruth`. If you used it as Email Verifier, your history
 and settings move there the first time you open InboxTruth.
 
 **Big lists:** progress is saved as it goes. If the app or computer stops, open InboxTruth again and

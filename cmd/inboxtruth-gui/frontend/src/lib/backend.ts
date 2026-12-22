@@ -77,7 +77,7 @@ type Backend = {
   Stop(): Promise<void>;
   Sessions(): Promise<Summary[]>;
   OpenSession(id: string): Promise<Session>;
-  DeleteSession(id: string): Promise<void>;
+  DeleteSessions(ids: string[]): Promise<void>;
   Export(sessionId: string, emails: string[], format: ExportFormat): Promise<Exported>;
 };
 

@@ -4,7 +4,7 @@ import {
   backend, messageOf, onEvent,
   type Entries, type Info, type Mailbox, type Network, type Progress, type Result, type Session, type Settings, type Summary, type Waiting,
 } from "./backend";
-import { addresses, canContinue } from "./format";
+import { addresses, canContinue, countOf } from "./format";
 
 export type Page = "dashboard" | "checker" | "history" | "settings" | "about";
 export type Run = { sessionId: string; done: number; expected: number; latest: string; secondsLeft?: number; waiting?: Waiting; isEmailing?: boolean };
@@ -36,7 +36,7 @@ type Store = {
   confirmByEmail(sessionId: string, emails: string[]): Promise<void>;
   open(id: string): Promise<void>;
   close(): void;
-  remove(id: string): Promise<void>;
+  remove(ids: string[]): Promise<void>;
   saveSettings(changes: Partial<Settings>): Promise<boolean>;
   retryNetwork(): Promise<void>;
   connectServer(server: string): Promise<void>;
@@ -224,15 +224,15 @@ export function StoreProvider({ info, initialSettings, children }: { info: Info;
     }
   }, []);
 
-  const remove = useCallback(async (id: string) => {
+  const remove = useCallback(async (ids: string[]) => {
     try {
-      await backend.DeleteSession(id);
-      setOpened((session) => (session?.summary.id === id ? null : session));
-      await refreshSummaries();
-      toast.success("Check deleted");
+      await backend.DeleteSessions(ids);
+      toast.success(`${countOf(ids.length, "check", "checks")} deleted`);
     } catch (error) {
-      toast.error("Nothing was deleted", { description: messageOf(error) });
+      toast.error("Not everything was deleted", { description: messageOf(error) });
     }
+    setOpened((session) => (session && ids.includes(session.summary.id) ? null : session));
+    await refreshSummaries();
   }, [refreshSummaries]);
 
   const saveSettings = useCallback(async (changes: Partial<Settings>) => {

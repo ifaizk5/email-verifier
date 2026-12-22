@@ -83,7 +83,7 @@ func TestCheckSavesAndRechecks(t *testing.T) {
 	if err != nil || len(session.Results) != 2 || len(app.Sessions()) != 1 {
 		t.Errorf("got %+v, %v", session, err)
 	}
-	if err := app.DeleteSession(summary.ID); err != nil || len(app.Sessions()) != 0 {
+	if err := app.DeleteSessions([]string{summary.ID}); err != nil || len(app.Sessions()) != 0 {
 		t.Errorf("session was not deleted: %v", err)
 	}
 }

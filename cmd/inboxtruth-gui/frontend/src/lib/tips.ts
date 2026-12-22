@@ -24,6 +24,7 @@ export const TIPS = {
   exportVisible: "Saves the addresses shown after filtering, in the same order. A CSV keeps the other columns of your list.",
   exportFormat: "CSV opens in Excel. TXT holds only the addresses. JSON is for other programs.",
   selectAll: "Tick every address shown after filtering",
+  selectChecks: "Tick every saved check, except one that is running",
   search: "Find part of an address",
   copyOne: "Copy this address",
   recheckOne: "Check this address again",

@@ -10,6 +10,7 @@ version may change behaviour.
 - The desktop app saves progress while it checks. After a crash, a power cut or **Stop**, press **Continue** to check only the addresses that are left
 - A CSV export keeps the rows and columns of your own file and adds the results next to them. For such lists, the result columns now start with `result_`
 - The progress bar shows an estimate of the time left
+- Tick several checks in History, or all of them, and delete them together
 
 ### Changed
 

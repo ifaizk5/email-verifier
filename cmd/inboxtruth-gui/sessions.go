@@ -35,12 +35,14 @@ func (a *App) OpenSession(id string) (history.Session, error) {
 	return copied, nil
 }
 
-// DeleteSession removes a session from this computer.
-func (a *App) DeleteSession(id string) error {
-	if err := a.store.Delete(id); err != nil {
-		return fmt.Errorf("this session could not be deleted: %w", err)
+// DeleteSessions removes sessions from this computer. A problem with one does not keep the
+// others from being deleted.
+func (a *App) DeleteSessions(ids []string) error {
+	var problems []error
+	for _, id := range ids {
+		problems = append(problems, a.store.Delete(id))
 	}
-	return nil
+	return errors.Join(problems...)
 }
 
 // Exported tells the window what was saved. Path is empty if the user closed the dialog.
